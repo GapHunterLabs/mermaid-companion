@@ -21,25 +21,17 @@ Each feature on its own:
 
 ## Why it exists
 
-JetBrains's own Mermaid plugin (1,711,272 downloads on November 23, 2026)
-comes bundled with IntelliJ IDEA, PyCharm, WebStorm and GoLand 2026.3. It is
-a rich editor, and its Marketplace reviews keep asking for the same things
-in the preview: zoom (24 reviews), export (15) and a diagram theme that
-doesn't follow the IDE (5), as in *"...add zoom to this... Ctrl +
-mouse scroll doesn't work either"* and *"dark editor theme but want to
-create a printable mermaid diagram"*. This plugin's preview does all three,
-and works next to the bundled editor instead of replacing it.
+Mermaid diagrams in documentation are code, and a syntax error usually
+shows up only when the diagram fails to render, in a pull request or on a
+published page. This plugin adds syntax highlighting and real syntax
+validation for `.mmd` and `.mermaid` files: flowchart, sequence and class
+diagrams.
 
-**Mermaid Studio** (JetBrains Marketplace id 29870, 16,419 downloads, paid,
-vendor Tachi Labs) has reviews like these:
-
-- *"the plugin shows false warnings for valid non-ASCII subgraph
-  identifiers... e.g. for subgraph á it warns for 'Subgraph identifier á
-  contains special characters...'"* (2026-02-16 and 2026-02-23: the same
-  bug in two separate reviews)
-- *"shows false errors for valid node shapes where the node contains
-  non-ASCII characters"*: valid nested quotes, accepted by mermaid.live,
-  marked as an error.
+JetBrains bundles its own Mermaid editor with IntelliJ IDEA, PyCharm,
+WebStorm and GoLand 2026.3. This plugin works next to it instead of
+replacing it, and its preview adds what developers keep asking for there:
+zoom, export, and a diagram theme that doesn't follow the IDE, so a dark
+editor can still produce a printable diagram.
 
 ## Why built this way
 
