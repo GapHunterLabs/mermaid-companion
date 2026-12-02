@@ -1,6 +1,6 @@
 # Privacy Policy: Mermaid Companion
 
-**Effective date:** 2026-11-24
+**Effective date:** 2026-12-02
 
 Mermaid Companion is a Gap Hunter Labs plugin for IntelliJ Platform IDEs.
 This policy is short because the plugin's design makes it short: there
@@ -20,8 +20,10 @@ in the IDE's own settings on your computer: whether you have answered the
 prompt, and a list of up to 500 findings it has already counted. Each entry
 in that list is a one-way fingerprint that cannot be turned back into a file
 path. Versions before 2026.2.0 kept the file path and line of each finding
-instead; 2026.2.0 deletes that older list the first time it counts a finding.
-None of this is ever sent anywhere.
+instead. Versions 2026.2.0 to 2026.4.0 said they deleted that older list, but
+the call they used doesn't remove a list, so it stayed in the IDE's settings
+on your computer. Since 2026.5.0 the plugin really deletes it the first time
+it counts a finding. None of this was ever sent anywhere.
 
 The plugin also keeps the date it first ran in your IDE (version 2026.2.0 or
 later). It uses that date only to know whether this installation keeps
