@@ -68,14 +68,7 @@ class BatchExportAction : DumbAwareAction() {
             notify(project, "No diagrams to export in the selection.", NotificationType.INFORMATION)
             return
         }
-        val renderer = try {
-            DiagramRenderer(project, project)
-        } catch (e: RuntimeException) {
-            com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java)
-                .warn("Mermaid Companion: batch export: the hidden preview couldn't be created", e)
-            notify(project, "Diagrams can't be exported: the hidden preview couldn't be created.", NotificationType.WARNING)
-            return
-        }
+        val renderer = startRenderer(project) { DiagramRenderer(project, project) } ?: return
         object : Task.Backgroundable(project, "Exporting Mermaid diagrams", true) {
             override fun run(indicator: ProgressIndicator) {
                 if (!renderer.awaitReady(30)) {
@@ -113,11 +106,6 @@ class BatchExportAction : DumbAwareAction() {
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-    private fun notify(project: Project, content: String, type: NotificationType) {
-        ApplicationManager.getApplication().invokeLater {
-            NotificationGroupManager.getInstance().getNotificationGroup("Mermaid Companion").createNotification("Mermaid Companion", content, type).notify(project)
-        }
-    }
 
     /** Mermaid and Markdown files in the selection, folders walked; excluded and ignored folders are skipped. */
     private fun collect(project: Project, selection: List<VirtualFile>): List<BatchExport.Source> {
@@ -180,6 +168,24 @@ class BatchExportAction : DumbAwareAction() {
 
     companion object {
         const val MAX_FILE_BYTES = 1_000_000L
+
+        const val CANT_CREATE = "Diagrams can't be exported: the hidden preview couldn't be created."
+
+        /** The hidden renderer, or null after logging and telling the user why it couldn't be built (never a silent stop). */
+        internal fun <T> startRenderer(project: Project, create: () -> T): T? = try {
+            create()
+        } catch (e: RuntimeException) {
+            com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java)
+                .warn("Mermaid Companion: batch export: the hidden preview couldn't be created", e)
+            notify(project, CANT_CREATE, NotificationType.WARNING)
+            null
+        }
+
+        private fun notify(project: Project, content: String, type: NotificationType) {
+            ApplicationManager.getApplication().invokeLater {
+                NotificationGroupManager.getInstance().getNotificationGroup("Mermaid Companion").createNotification("Mermaid Companion", content, type).notify(project)
+            }
+        }
     }
 }
 

@@ -78,6 +78,8 @@ tasks.test {
     val stress = providers.gradleProperty("stress").orElse("false")
     inputs.property("mermaidStress", stress)
     systemProperty("mermaid.stress", stress.get())
+    // DiagramRendererTest drives a real off-screen browser, also where the tests run without a display.
+    systemProperty("ide.browser.jcef.headless.enabled", "true")
 }
 
 // Manual coexistence check: IntelliJ IDEA 2026.2 bundles JetBrains's own

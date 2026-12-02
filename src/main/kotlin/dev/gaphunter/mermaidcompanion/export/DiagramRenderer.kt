@@ -2,6 +2,7 @@ package dev.gaphunter.mermaidcompanion.export
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
@@ -55,7 +56,11 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
         Disposer.register(parent, this)
         Disposer.register(this, browser)
         bridge.addHandler { payload ->
-            BridgeMessage.parse(payload)?.let { handle(it) }
+            if (payload == READY) {
+                if (loaded.complete(Unit)) thisLogger().info("Mermaid Companion: hidden renderer ready")
+            } else {
+                BridgeMessage.parse(payload)?.let { handle(it) }
+            }
             null
         }
         browser.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
@@ -65,15 +70,17 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
         browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
             override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
                 if (!frame.isMain || loaded.isDone) return
+                // A newly created browser may first finish about:blank: the page counts as ready only when the preview
+                // script itself answers through the bridge, which also proves the bridge works.
                 js("window.gapHunterBridge = function(p) { ${bridge.inject("p")} };")
                 for (statement in settingsScript()) js(statement)
-                loaded.complete(Unit)
+                js("if (typeof window.gapHunterRender === 'function') { window.gapHunterBridge('$READY'); }")
             }
         }, browser.cefBrowser)
         browser.createImmediately()
         ApplicationManager.getApplication().executeOnPooledThread {
             val html = PreviewPage.html(MermaidBundle.scriptContent, PreviewPage.companionScript)
-            ApplicationManager.getApplication().invokeLater { if (!Disposer.isDisposed(this)) browser.loadHTML(html) }
+            ApplicationManager.getApplication().invokeLater({ if (!Disposer.isDisposed(this)) browser.loadHTML(html) }, ModalityState.any())
         }
     }
 
@@ -133,6 +140,9 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
     }
 
     companion object {
+        /** What the page answers once the preview script is up; never a message the page sends on its own. */
+        private const val READY = "gaphunter-renderer-ready"
+
         fun isSupported(): Boolean = try {
             JBCefApp.isSupported()
         } catch (e: LinkageError) {
