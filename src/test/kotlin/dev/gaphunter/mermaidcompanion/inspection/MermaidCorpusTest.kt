@@ -9,7 +9,7 @@ import java.io.File
  * The checker's verdicts against the bundled mermaid.js on the same files.
  *
  * `src/test/resources/corpus/` holds one diagram per file, covering every diagram type
- * mermaid.js 11.16.1 ships plus edge cases (Unicode, CRLF, BOM, tabs, directives,
+ * mermaid.js 12.4.1 ships plus edge cases (Unicode, CRLF, BOM, tabs, directives,
  * front matter, free text with brackets and quotes). `mermaid-verdicts.tsv` next to them
  * records what mermaid.parse() said about each file, produced headless by
  * `tools/render-corpus.py` (see docs/TESTING.md). This test never runs mermaid.js; it

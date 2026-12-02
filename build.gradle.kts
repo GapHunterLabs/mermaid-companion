@@ -13,6 +13,11 @@ dependencies {
 
     intellijPlatform {
         intellijIdea("2025.2.6.2")
+        // Optional at runtime (plugin.xml): ```mermaid blocks in Markdown files.
+        bundledPlugin("org.intellij.plugins.markdown")
+        // Markdown injects code into ```fences from a module that needs IntelliLang, bundled and on in every real
+        // IDE; tests have to load it themselves.
+        testBundledPlugin("org.intellij.intelliLang")
 
         // Add bundledPlugin(...) lines here only for what this plugin
         // actually depends on (e.g. "com.intellij.java",
@@ -73,6 +78,8 @@ tasks.test {
     val stress = providers.gradleProperty("stress").orElse("false")
     inputs.property("mermaidStress", stress)
     systemProperty("mermaid.stress", stress.get())
+    // DiagramRendererTest drives a real off-screen browser, also where the tests run without a display.
+    systemProperty("ide.browser.jcef.headless.enabled", "true")
 }
 
 // Manual coexistence check: IntelliJ IDEA 2026.2 bundles JetBrains's own

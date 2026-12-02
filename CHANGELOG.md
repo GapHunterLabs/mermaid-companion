@@ -4,6 +4,51 @@
 
 ## [Unreleased]
 
+## [2026.5.0]
+
+### Added
+
+- **Mermaid blocks in Markdown:** ```` ```mermaid ```` blocks get colors,
+  syntax validation and completion, and "Open Mermaid Block in Preview" in
+  the editor's context menu shows a block in the preview.
+- **Completion:** the diagram type, the keywords of the current type, the
+  ids already used, the 53 node shapes of mermaid.js and configuration keys
+  and values.
+- **File | New | Mermaid Diagram:** a template for each of the 32 diagram
+  types, each one rendered with the bundled mermaid.js before release.
+- **Structure view, Highlight Usages and Rename** for node ids. Labels,
+  messages and styling statements are never touched.
+- **Ten newer diagram types** are recognized and colored: use case, Venn,
+  Ishikawa, Wardley map, tree view, railroad, swimlane, Cynefin, event model
+  and agent flow.
+- **Pro:** a project theme in `.mermaid-theme.json`, the layout engine
+  (Dagre, ELK or Layered), higher size limits (up to 5,000 edges and
+  1,000,000 characters), "Export Mermaid Diagrams..." for every diagram of a
+  selection with optional Markdown copies that show the images, and "Compare
+  Diagram" with the last commit or another file, side by side, with added,
+  removed and changed nodes outlined.
+
+### Changed
+
+- New plugin icon, in light and dark versions.
+- The bundled mermaid.js is now 12.4.1. Diagrams keep the Dagre layout they
+  had: mermaid.js 12 would otherwise lay them out with ELK and move every
+  existing diagram.
+
+### Fixed
+
+- The rating prompt now really deletes the list of file paths and lines
+  that versions before 2026.2.0 kept in the IDE's local settings. 2026.2.0
+  to 2026.4.0 said they deleted it, but the call they used doesn't remove a
+  list, so it stayed on disk. It never left your machine.
+- Findings reported at the same moment from several editors are each
+  counted once, the rating prompt shows only once, and after 500 counted
+  findings the counter stops instead of starting over.
+- A use case diagram's relations were reported as unmatched brackets: a
+  diagram type the checker didn't know got the flowchart rules. Every type
+  mermaid.js detects is now left unchecked unless the checker knows its
+  grammar.
+
 ## [2026.4.0]
 
 ### Added
@@ -196,7 +241,8 @@
   unmatched/mismatched node-shape brackets, and `subgraph` blocks missing
   their `end`.
 
-[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...HEAD
+[2026.5.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...2026.5.0
 [2026.4.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.3.0...2026.4.0
 [2026.3.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.2.0...2026.3.0
 [2026.2.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.1.1...2026.2.0

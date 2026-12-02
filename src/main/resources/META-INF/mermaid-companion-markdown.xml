@@ -1,0 +1,7 @@
+<!-- Loaded only when the Markdown plugin is installed. order="first": with JetBrains's Mermaid plugin also
+     installed, the user's choice in the Tools menu decides (MermaidFenceLanguageProvider steps aside). -->
+<idea-plugin>
+    <extensions defaultExtensionNs="org.intellij.markdown">
+        <fenceLanguageProvider order="first" implementation="dev.gaphunter.mermaidcompanion.markdown.MermaidFenceLanguageProvider"/>
+    </extensions>
+</idea-plugin>

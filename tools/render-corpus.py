@@ -157,7 +157,7 @@ with out_tsv.open("w", encoding="utf-8", newline="\n") as fh:
         fh.write("\t".join(str(r.get(c, "")).replace("\t", " ") for c in cols) + "\n")
 verdicts = corpus / "mermaid-verdicts.tsv"
 with verdicts.open("w", encoding="utf-8", newline="\n") as fh:
-    fh.write("# Verdicts of the bundled mermaid.js " + str(version or "11.16.1") + " (mermaid.parse) for each corpus file.\n")
+    fh.write("# Verdicts of the bundled mermaid.js " + str(version or "12.4.1") + " (mermaid.parse) for each corpus file.\n")
     fh.write("# Regenerate with tools/render-corpus.py; columns: file, verdict (ok|error), detail.\n")
     for r in rows:
         verdict, _, detail = r["parse"].partition(":")

@@ -27,9 +27,10 @@ What it covers:
 
 ## 2. The checker against mermaid.js (corpus)
 
-`src/test/resources/corpus/` holds one diagram per `.mmd` file: 23 of the diagram types the
-bundled mermaid.js 11.16.1 ships (flowchart through treemap), one it does not (zenuml), and
-edge cases. `mermaid-verdicts.tsv` records what
+`src/test/resources/corpus/` holds one diagram per `.mmd` file: the diagram types the
+bundled mermaid.js 12.4.1 ships (flowchart through treemap, plus every example of the official
+documentation of the ten newer types, agentflow through wardley), one it does not (zenuml),
+and edge cases. `mermaid-verdicts.tsv` records what
 mermaid.js itself said about each file. `MermaidCorpusTest` (part of the normal suite)
 compares the checker with those verdicts:
 
@@ -65,11 +66,13 @@ These scripts load the plugin's real preview page (the bundled mermaid.js and
 | `tools/theme-check.py` | Renders five diagram types with every theme and measures the contrast of the text mermaid.js actually drew against the shape behind it. A preset under 4.5:1 fails, and so does a diagram whose own theme (`%%{init}%%` or front matter) does not win. |
 | `tools/look-check.py` | Classic, Hand-Drawn and Neo: exports stay byte-identical with each look, an unknown look is classic, and a look set in the diagram's front matter wins. Reports which diagram types each look changes. |
 | `tools/stress-preview.py` | Large diagrams: render and PNG export times. |
+| `tools/pro-config-check.py` | Pro settings in the real page: Dagre, ELK and Layered each render (and differently), an unknown layout is Dagre, an SVG export uses the preview's layout; 600 edges fail at the default limit and render at 1000, 60,000 characters fail at the default and render at 100,000; a project theme recolors the diagram and an invalid one is ignored; Compare Diagram outlines exactly the marked nodes, in flowcharts and sequence diagrams. |
 
 ```
 python -I tools/click-corpus.py . src/test/resources/corpus
 python -I tools/theme-check.py .
 python -I tools/look-check.py .
+python -I tools/pro-config-check.py .
 ```
 
 ## 4. The stress suite

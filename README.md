@@ -1,12 +1,15 @@
 # Mermaid Companion
 
-A live preview for `.mmd`/`.mermaid` diagram files in JetBrains IDEs,
-rendered by a bundled copy of mermaid.js: zoom and pan, click a shape to
-jump to its line, copy or export the diagram as PNG, and keyword colors for
-every diagram type. Syntax validation catches real errors in flowchart,
-sequence and class diagrams. Mermaid Companion Pro adds SVG export, diagram
-themes and looks, PNG at 3x or with a transparent background, and Export on
-Save, which rewrites the diagram's SVG/PNG every time you save.
+A live preview for `.mmd`/`.mermaid` diagram files and for ```` ```mermaid ````
+blocks in Markdown, in JetBrains IDEs, rendered by a bundled copy of
+mermaid.js: zoom and pan, click a shape to jump to its line, copy or export
+the diagram as PNG, completion, a structure view, rename for node ids, a
+template for each of the 32 diagram types, and keyword colors for every type.
+Syntax validation catches real errors in flowchart, sequence and class
+diagrams. Mermaid Companion Pro adds SVG export, diagram themes and looks,
+a project theme, the layout engine, higher size limits, PNG at 3x or with a
+transparent background, Export on Save, exporting every diagram of a folder
+at once, and comparing two versions of a diagram side by side.
 
 ![Mermaid Companion: live preview for Mermaid diagrams, and SVG/PNG exports that update on every save](docs/media/hero.gif)
 
@@ -48,7 +51,7 @@ editor can still produce a printable diagram.
   mermaid.js itself: the checker flags none of the corpus diagrams that
   mermaid.js renders.
 - **The real renderer.** The Preview tab renders with the bundled
-  mermaid.js (pinned 11.16.1, MIT-licensed, committed in
+  mermaid.js (pinned 12.4.1, MIT-licensed, committed in
   `resources/mermaid/` and never fetched at runtime) inside a
   `JBCefBrowser`. Re-renders wait about 300 ms after the last keystroke.
   If the IDE build doesn't support JCEF, the tab shows a plain message and
@@ -58,6 +61,15 @@ editor can still produce a printable diagram.
   that on a corpus of 69 diagrams: 68 export identically, and the one that
   doesn't is a gitGraph whose commits have no `id:` (mermaid.js names those
   at random).
+- **Dagre stays the default layout.** mermaid.js 12 lays diagrams out with
+  ELK unless told otherwise, which would move every existing diagram and
+  rewrite every Export on Save file. This plugin keeps dagre, the layout
+  diagrams always had, and offers ELK and Layered as a Pro choice.
+- **Names, never labels.** Completion, the structure view, Highlight Usages,
+  rename and the version comparison all read node ids the same way the
+  keyword colors do: never inside a label, a string, an edge label, a
+  sequence message or a styling statement. Renaming `start` changes
+  `start[start here]` into `begin[start here]`.
 - **Coexistence instead of a silent takeover.** When two plugins claim the
   same file extension, the platform gives it to the one the user installed,
   so this plugin would take `.mmd`/`.mermaid` away from the bundled editor.
@@ -66,7 +78,11 @@ editor can still produce a printable diagram.
 
 ## Usage
 
-Open a `.mmd`/`.mermaid` file.
+Open a `.mmd`/`.mermaid` file, or create one with File | New | Mermaid
+Diagram: there is a template for each of the 32 diagram types mermaid.js
+draws, including the newer ones (use case, Venn, Ishikawa, Wardley map,
+tree view, railroad, swimlane, Cynefin, event model and agent flow). I
+rendered every template with the bundled mermaid.js before shipping it.
 
 - **Colors.** The word that opens the diagram (`flowchart`,
   `sequenceDiagram`, `erDiagram`, `gantt` and the other diagram types) gets
@@ -83,7 +99,24 @@ Open a `.mmd`/`.mermaid` file.
   quoted labels, directives and front matter are not mistaken for errors.
   Other diagram types get the preview but no syntax checks, so they never
   show a false error; the preview shows mermaid.js's own message when one
-  doesn't parse.
+  doesn't parse. The newer diagram types are recognized and colored, and
+  never checked with flowchart rules.
+- **Completion** (Ctrl+Space): the diagram type on the first line, the
+  keywords of the current type, the ids already used in the diagram, the 53
+  node shapes after `@{ shape: `, and configuration keys and values (`theme`,
+  `look`, `layout`) in the front matter or a `%%{init}%%` directive. Nothing
+  is offered inside a label or a message.
+- **Structure view** (Alt+7): the diagram's nodes in the order they first
+  appear, with flowchart subgraphs as folders. **Highlight Usages**
+  (Ctrl+Shift+F7) marks every use of a node id. **Rename** (Shift+F6)
+  renames an id everywhere in the diagram, in one undoable step; it refuses
+  a keyword, a diagram type, or a name another node already uses (that
+  would merge the two).
+- **Markdown.** In a Markdown file, ```` ```mermaid ```` blocks get the same
+  colors, validation and completion, and "Open Mermaid Block in Preview" in
+  the editor's context menu shows the block in the preview. If JetBrains's
+  Mermaid plugin is installed and you chose its editor in the Tools menu,
+  the blocks stay with it.
 
 Click the "Preview" tab for the rendered diagram:
 
@@ -112,7 +145,7 @@ Click the "Preview" tab for the rendered diagram:
 - **Size limits:** the bundled mermaid.js renders diagrams of up to 50,000
   characters, and flowcharts of up to 500 edges. A larger diagram shows an
   error instead of a preview, and Export on Save leaves its existing exports
-  alone.
+  alone. Pro raises both limits.
 
 If JetBrains's Mermaid plugin is also installed, you're asked once which
 editor should own `.mmd`/`.mermaid` files. Switch any time from Tools |
@@ -163,6 +196,40 @@ An optional paid tier on top of everything above.
     through version control), and it runs once the file's Preview tab has
     been opened in the IDE session, because the preview is what renders
     the diagram.
+
+- **Project theme.** A `.mermaid-theme.json` at the project root sets
+  mermaid.js theme variables (colors, fonts) for every diagram, in the
+  preview and in every export, so a team shares one look without repeating
+  `%%{init}%%` in each file:
+  ```json
+  { "extends": "blueprint", "themeVariables": { "primaryColor": "#0b3d91", "fontFamily": "Inter, sans-serif" } }
+  ```
+  `extends` is optional (High Contrast, Blueprint or Monochrome). Only plain
+  names and short color, size, font or true/false values are used; the rest
+  is ignored and a notification says how many. "Project Theme..." in the
+  palette menu opens the file, or creates a starter one.
+- **Layout engine:** Dagre (the default), ELK or Layered, in "Layout and
+  Limits (Pro)". A layout set in the diagram's front matter wins.
+- **Size limits:** up to 5,000 edges and 1,000,000 characters, in "Size
+  Limits...". A value outside those ranges is refused when you type it. A
+  diagram near 500 edges already takes several seconds to draw on a modest
+  laptop.
+- **Export every diagram at once.** "Export Mermaid Diagrams..." on files or
+  folders in the Project view (or in the Tools menu) exports each `.mmd`
+  file next to itself and each ```` ```mermaid ```` block of a Markdown file as
+  `<file>-mermaid-<n>.svg`, with the preview's theme, layout and limits.
+  "Markdown copies with images" also writes `<file>.rendered.md`, the same
+  document with each block replaced by its image, for places that don't
+  draw Mermaid (a PDF, a wiki). A file is written only when its bytes
+  change; a diagram that fails to render keeps its previous export and is
+  listed, with its file and line, in the summary. The Markdown source is
+  never written. Up to 2,000 diagrams per run.
+- **Compare two versions of a diagram.** "Compare Diagram with Last Commit"
+  and "Compare Diagram with File..." draw both versions side by side, with
+  the nodes that were added (green), removed (red, dashed) or changed
+  (amber: another label, shape, edge or style) outlined. Moving lines
+  around or reformatting is not a change, and neither is a sequence
+  message's text.
 
 Diagram themes were free before version 2026.2.0; any installation that ran
 2026.2.0 or later before November 2, 2026 keeps them without a license. SVG

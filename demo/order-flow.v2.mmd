@@ -1,0 +1,21 @@
+flowchart TD
+    %% Order fulfilment: edit, save, and the exports follow
+    A[Order received] --> B{Payment valid?}
+    B -->|No| C[Email the customer]
+    B -->|Yes| D[Reserve inventory]
+
+    subgraph Zürich Fulfillment Center
+        D --> E[Pick items]
+        E --> F[Pack shipment]
+        F --> G[(Print label)]
+    end
+
+    G --> H{Fragile items?}
+    H -->|Yes| I["Add 'Fragile' sticker"]
+    H -->|No| J[Hand off to carrier]
+    I --> P[Pad the box]
+    P --> J
+    J --> K[Update tracking status]
+    C --> L[Close order]
+    L --> M[Send a survey]
+    K --> L

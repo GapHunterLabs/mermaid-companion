@@ -19,7 +19,12 @@ object MermaidKeywordScanner {
 
     enum class Kind { DIAGRAM_TYPE, KEYWORD }
 
-    data class Result(val type: String?, val marks: Map<Int, Kind>)
+    /**
+     * [ids]: offset of every other word in a position where a keyword could stand (outside labels, strings and
+     * free text): the diagram's own names (node ids, participants, classes...). Used by the structure view, usage
+     * highlighting and rename, so a word inside a label is never touched.
+     */
+    data class Result(val type: String?, val marks: Map<Int, Kind>, val ids: Map<Int, String> = emptyMap())
 
     private val OPENERS = setOf(MermaidTokenTypes.LBRACKET, MermaidTokenTypes.LPAREN)
     private val CLOSERS = setOf(MermaidTokenTypes.RBRACKET, MermaidTokenTypes.RPAREN, MermaidTokenTypes.RBRACE)
@@ -31,6 +36,21 @@ object MermaidKeywordScanner {
         val lexer = MermaidLexer()
         lexer.start(s, 0, s.length, 0)
         val marks = HashMap<Int, Kind>()
+        val ids = LinkedHashMap<Int, String>()
+        var aliasText = false // sequence: `participant A as Some Label` -- the label after `as` is free text
+        // Words on a line that are not ids: the header's own line (`flowchart TD`), and what follows a styling
+        // keyword (`classDef name fill:...`, `linkStyle 0 stroke:...`, the properties after `style id`).
+        var headerLine = false
+        var restNotIds = false
+        var idsLeftOnLine = Int.MAX_VALUE
+        var classLine: MutableList<Int>? = null // flowchart `class a,b name`: the last word is the class, not an id
+        fun endLine() {
+            classLine?.lastOrNull()?.let { ids.remove(it) }
+            classLine = null
+            headerLine = false
+            restNotIds = false
+            idsLeftOnLine = Int.MAX_VALUE
+        }
         var type: String? = null
         var headerSeen = false
         var depth = 0
@@ -48,6 +68,8 @@ object MermaidKeywordScanner {
                 afterColon = false
                 inPipeLabel = false
                 inArrowLabel = false
+                aliasText = false
+                endLine()
             }
             when {
                 t == MermaidTokenTypes.WHITESPACE || t == MermaidTokenTypes.COMMENT -> Unit
@@ -67,8 +89,21 @@ object MermaidKeywordScanner {
                         // "stateDiagram-v2" and "xychart-beta" lex as the word plus "-v2"/"-beta": the word decides.
                         type = MermaidKeywords.DIAGRAM_TYPES[word]
                         if (type != null) marks[start] = Kind.DIAGRAM_TYPE
-                    } else if (depth == 0 && !afterColon && !inPipeLabel && !inArrowLabel && MermaidKeywords.isKeyword(word, type)) {
-                        marks[start] = Kind.KEYWORD
+                        headerLine = true
+                    } else if (depth == 0 && !afterColon && !inPipeLabel && !inArrowLabel && !aliasText) {
+                        if (MermaidKeywords.isKeyword(word, type)) {
+                            marks[start] = Kind.KEYWORD
+                            if (word == "as" && type == "sequence") aliasText = true
+                            when (word) {
+                                "classDef", "linkStyle" -> restNotIds = true
+                                "style" -> idsLeftOnLine = 1
+                                "class" -> if (type == "flowchart" || type == "swimlane") classLine = ArrayList()
+                            }
+                        } else if (!headerLine && !restNotIds && idsLeftOnLine > 0) {
+                            ids[start] = word
+                            classLine?.add(start)
+                            if (idsLeftOnLine != Int.MAX_VALUE) idsLeftOnLine--
+                        }
                     }
                 }
             }
@@ -78,7 +113,8 @@ object MermaidKeywordScanner {
             }
             lexer.advance()
         }
-        return Result(type, marks)
+        endLine()
+        return Result(type, marks, ids)
     }
 
 }

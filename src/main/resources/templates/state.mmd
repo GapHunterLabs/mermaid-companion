@@ -1,0 +1,6 @@
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Submitted : submit
+    Submitted --> Approved : approve
+    Submitted --> Draft : reject
+    Approved --> [*]

@@ -30,6 +30,10 @@ import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.VirtualFileManager
+import com.intellij.openapi.vfs.newvfs.BulkFileListener
+import com.intellij.openapi.vfs.newvfs.events.VFileEvent
+import com.intellij.openapi.project.guessProjectDir
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.ui.jcef.JBCefBrowserBase
@@ -188,6 +192,15 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
 
         syncTimeout = Alarm(Alarm.ThreadToUse.SWING_THREAD, newBrowser)
 
+        // Pro: a project theme applies as soon as its file is saved, created or deleted.
+        project.messageBus.connect(newBrowser).subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
+            override fun after(events: List<VFileEvent>) {
+                if (events.any { it.path.substringAfterLast('/') == ProjectTheme.FILE_NAME }) {
+                    ApplicationManager.getApplication().invokeLater { if (!project.isDisposed) applyProjectTheme() }
+                }
+            }
+        })
+
         // Pro: a save of this file syncs its exports. Runs after the save has
         // been handed off, never inside it, and does nothing unless the
         // preview page is up (nothing to export from before that).
@@ -223,6 +236,7 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
                 js("window.gapHunterBridge = function(p) { ${bridge.inject("p")} };")
                 js("window.gapHunterSetLook('${lookIdForPageLoad()}');")
                 js("window.gapHunterSetTheme('${themeIdForPageLoad()}');")
+                applyRenderSettings()
                 renderCurrentDocument()
             }
         }, newBrowser.cefBrowser)
@@ -238,6 +252,31 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
                 if (!project.isDisposed && browser === newBrowser) newBrowser.loadHTML(html)
             }
         }
+    }
+
+    /** Pro settings that shape the render, sent before each page's first render; their defaults without a license. */
+    private fun applyRenderSettings() {
+        try {
+            js("window.gapHunterSetLayout('${DiagramLayout.effective().id}');")
+            js("window.gapHunterSetLimits(${RenderLimits.effective().toJs()});")
+        } catch (e: RuntimeException) {
+            thisLogger().warn("Mermaid Companion preview: couldn't read the layout or size limits, using the defaults", e)
+        }
+        applyProjectTheme()
+    }
+
+    private var lastProjectThemeProblem: String? = null
+
+    private fun applyProjectTheme() {
+        val loaded = try {
+            ProjectTheme.effective(project)
+        } catch (e: IOException) {
+            ProjectTheme.Loaded(null, "${ProjectTheme.FILE_NAME} can't be read and is ignored")
+        }
+        js("window.gapHunterSetProjectTheme(`${MermaidJsEscaper.escapeForTemplateLiteral(loaded.json ?: "")}`);")
+        // Say what's wrong once per change, never the file's content.
+        if (loaded.problem != null && loaded.problem != lastProjectThemeProblem) notify(loaded.problem, NotificationType.WARNING)
+        lastProjectThemeProblem = loaded.problem
     }
 
     private fun js(code: String) {
@@ -413,6 +452,14 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
                 PreviewTheme.entries.forEach { add(ThemeAction(it)) }
                 addSeparator("Look")
                 DiagramLook.entries.forEach { add(LookAction(it)) }
+                addSeparator("Project")
+                add(ProjectThemeAction())
+            })
+            add(DefaultActionGroup("Layout and Limits (Pro)", true).apply {
+                templatePresentation.icon = AllIcons.Graph.Layout
+                DiagramLayout.entries.forEach { add(LayoutAction(it)) }
+                addSeparator()
+                add(LimitsAction())
             })
             add(SvgExportAction())
             add(PngExportAction())
@@ -571,6 +618,75 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
             }
             PreviewTheme.current = theme
             js("window.gapHunterSetTheme('${theme.id}');")
+        }
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+    }
+
+    private inner class LayoutAction(private val layout: DiagramLayout) : ToggleAction(layout.displayName) {
+        override fun isSelected(e: AnActionEvent): Boolean = DiagramLayout.effective() == layout
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            if (!state) return
+            if (!ProGate.isOpen()) {
+                CheckLicense.requestLicense("Choosing the layout engine is part of Mermaid Companion Pro.")
+                return
+            }
+            DiagramLayout.current = layout
+            js("window.gapHunterSetLayout('${layout.id}');")
+        }
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+    }
+
+    /** Pro: mermaid.js's size limits, IDE-wide. Higher limits let bigger diagrams render, and take longer. */
+    private inner class LimitsAction : DumbAwareAction("Size Limits...") {
+        override fun actionPerformed(e: AnActionEvent) {
+            if (!ProGate.isOpen()) {
+                CheckLicense.requestLicense("Raising the size limits is part of Mermaid Companion Pro.")
+                return
+            }
+            val now = RenderLimits.current
+            val edges = Messages.showInputDialog(
+                project,
+                "Maximum edges (${RenderLimits.EDGES_RANGE.first} to ${RenderLimits.EDGES_RANGE.last}; mermaid's default is " +
+                    "${RenderLimits.DEFAULT.maxEdges}). A diagram near 500 edges already takes several seconds to draw.",
+                "Size Limits", null, now.maxEdges.toString(), limitValidator("Maximum edges", RenderLimits.EDGES_RANGE),
+            ) ?: return
+            val text = Messages.showInputDialog(
+                project,
+                "Maximum diagram length in characters (${RenderLimits.TEXT_RANGE.first} to ${RenderLimits.TEXT_RANGE.last}; " +
+                    "mermaid's default is ${RenderLimits.DEFAULT.maxTextSize}).",
+                "Size Limits", null, now.maxTextSize.toString(), limitValidator("Maximum length", RenderLimits.TEXT_RANGE),
+            ) ?: return
+            val next = RenderLimits(text.trim().toInt(), edges.trim().toInt())
+            RenderLimits.current = next
+            js("window.gapHunterSetLimits(${next.toJs()});")
+        }
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+    }
+
+    private fun limitValidator(name: String, range: IntRange) = object : com.intellij.openapi.ui.InputValidatorEx {
+        override fun getErrorText(inputString: String): String? = RenderLimits.problem(name, inputString, range)
+        override fun checkInput(inputString: String): Boolean = getErrorText(inputString) == null
+        override fun canClose(inputString: String): Boolean = checkInput(inputString)
+    }
+
+    /** Pro: opens the project's `.mermaid-theme.json`, creating a starter one when there is none. */
+    private inner class ProjectThemeAction : DumbAwareAction("Project Theme...") {
+        override fun actionPerformed(e: AnActionEvent) {
+            if (!ProGate.isOpen()) {
+                CheckLicense.requestLicense("A project theme is part of Mermaid Companion Pro.")
+                return
+            }
+            val existing = ProjectTheme.find(project)
+            val target = existing ?: run {
+                val dir = project.guessProjectDir() ?: return notify("Open a project folder to create a project theme.", NotificationType.WARNING)
+                com.intellij.openapi.command.WriteCommandAction.writeCommandAction(project).withName("Create Project Theme")
+                    .compute<VirtualFile, IOException> {
+                        dir.createChildData(this, ProjectTheme.FILE_NAME).also {
+                            com.intellij.openapi.vfs.VfsUtil.saveText(it, ProjectTheme.STARTER)
+                        }
+                    }
+            }
+            OpenFileDescriptor(project, target).navigate(true)
         }
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
     }

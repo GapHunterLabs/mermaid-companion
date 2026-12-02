@@ -6,23 +6,31 @@
     <!-- Freemium: optional="true" keeps the plugin installable and usable with
          no license at all; only the Pro features gate on CheckLicense.isLicensed().
          release-version shares its leading digits with the plugin's own version
-         (20262 pairs with 2026.2.x), and a new release-version needs a
+         (20265 pairs with 2026.5.x), and a new release-version needs a
          release-date no earlier release used.
          Do not use a literal double hyphen anywhere in this comment, the XML
          spec forbids it inside comments and patchPluginXml will crash. -->
-    <product-descriptor code="PMERMAIDCOMPANI" release-date="20261123" release-version="20264" optional="true"/>
+    <product-descriptor code="PMERMAIDCOMPANI" release-date="20261202" release-version="20265" optional="true"/>
     <description><![CDATA[
-        <p>A live preview for Mermaid diagram files (.mmd, .mermaid): zoom and pan, click a shape to jump to its line, copy or export the diagram, and real syntax errors in the editor. Rendering uses a bundled copy of mermaid.js, with no network calls.</p>
+        <p>A live preview for Mermaid diagram files (.mmd, .mermaid) and for ```mermaid blocks in Markdown: zoom and pan, click a shape to jump to its line, copy or export the diagram, completion, real syntax errors in the editor, and a template for every diagram type. Rendering uses a bundled copy of mermaid.js 12.4.1, with no network calls.</p>
         <p><b>Free</b></p>
         <ul>
           <li><b>Preview tab</b> next to the editor: zoom with Ctrl+mouse wheel or pinch, pan by dragging, fit and 100% buttons.</li>
           <li><b>Click a shape to jump to its line:</b> flowchart nodes and subgraphs, classes, states, ER entities, requirements, mindmap nodes and sequence participants. Links inside a diagram never open, and the preview never loads another page.</li>
+          <li><b>Completion:</b> diagram types, the keywords of the current type, the ids already in the diagram, the 53 node shapes and configuration keys and values.</li>
+          <li><b>Structure view, Highlight Usages and Rename</b> for node ids. Labels, messages and styling statements are never touched.</li>
+          <li><b>File | New | Mermaid Diagram</b> with a template for each of the 32 diagram types, including use case, Venn, Ishikawa, Wardley map, tree view, railroad, swimlane, Cynefin, event model and agent flow.</li>
+          <li><b>Markdown:</b> ```mermaid blocks get colors, validation and completion, and open in the preview from the editor's context menu.</li>
           <li><b>Copy to the clipboard</b> as a PNG (1x or 2x) or as a Markdown code block ready for a README, and <b>PNG export</b> at 1x or 2x.</li>
           <li><b>Keyword colors for every diagram type</b>, with their own page in the color scheme settings, and <b>syntax validation</b> for flowchart, sequence and class diagrams: unterminated strings, unmatched or mismatched node-shape brackets, and <code>subgraph</code> blocks without <code>end</code>. Non-ASCII identifiers and labels are handled like any other.</li>
           <li><b>Works alongside the JetBrains Mermaid plugin:</b> choose once which editor opens Mermaid files, and switch any time from the Tools menu.</li>
         </ul>
         <p><b>Mermaid Companion Pro</b> (paid, with a free trial)</p>
         <ul>
+          <li><b>Export every diagram at once:</b> all .mmd files and Markdown ```mermaid blocks of a folder to SVG or PNG, with optional Markdown copies that show the images instead of the code. A file is written only when it changes.</li>
+          <li><b>Compare two versions of a diagram</b> side by side, with its last commit or another file, with added, removed and changed nodes outlined.</li>
+          <li><b>Project theme:</b> colors and fonts for every diagram of the project in one <code>.mermaid-theme.json</code>, in the preview and in every export.</li>
+          <li><b>Layout engine:</b> Dagre (the default), ELK or Layered. <b>Higher size limits:</b> up to 5,000 edges and 1,000,000 characters.</li>
           <li><b>SVG export</b> and <b>Copy SVG Markup</b>.</li>
           <li><b>13 diagram themes</b>, independent of the IDE theme: mermaid.js's ten (Default, Neutral, Forest, Dark, Neo, Redux and their variants) plus High Contrast, Blueprint and Monochrome, with text contrast of 10:1 or more. A theme set in the diagram itself always wins.</li>
           <li><b>Diagram looks:</b> Classic, Hand-Drawn and Neo. Hand-Drawn changes flowcharts, class, state and ER diagrams.</li>
@@ -40,6 +48,10 @@
          in a real 2026.2.3 sandbox). Optional because 2024.3-2025.2 have no
          such id; JCEF is plain core API there. -->
     <depends optional="true" config-file="mermaid-companion-jcef.xml">com.intellij.modules.jcef</depends>
+    <!-- ```mermaid blocks in Markdown files get this plugin's colors, validation and completion. -->
+    <depends optional="true" config-file="mermaid-companion-markdown.xml">org.intellij.plugins.markdown</depends>
+    <!-- Compare a diagram with its last committed version (Pro). -->
+    <depends optional="true" config-file="mermaid-companion-vcs.xml">com.intellij.modules.vcs</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="Mermaid Companion" displayType="BALLOON"/>
@@ -61,6 +73,10 @@
                                     implementationClass="dev.gaphunter.mermaidcompanion.lang.MermaidEditorHighlighterProvider"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidKeywordAnnotator"/>
         <colorSettingsPage implementation="dev.gaphunter.mermaidcompanion.highlighting.MermaidColorSettingsPage"/>
+        <lang.psiStructureViewFactory language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.structure.MermaidStructureViewFactory"/>
+        <highlightUsagesHandlerFactory implementation="dev.gaphunter.mermaidcompanion.structure.MermaidHighlightUsagesFactory"/>
+        <renameHandler order="first" implementation="dev.gaphunter.mermaidcompanion.structure.MermaidRenameHandler"/>
+        <completion.contributor language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.completion.MermaidCompletionContributor"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidSyntaxAnnotator"/>
         <fileEditorProvider implementation="dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditorProvider"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.coexistence.CoexistenceStartupActivity"/>
@@ -68,6 +84,32 @@
     </extensions>
 
     <actions>
+        <action id="MermaidCompanion.CompareWithFile"
+                class="dev.gaphunter.mermaidcompanion.compare.CompareDiagramWithFileAction"
+                text="Compare Diagram with File..."
+                description="Draw this diagram next to another Mermaid file, with added, removed and changed nodes outlined (Pro)">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+        <action id="MermaidCompanion.BatchExport"
+                class="dev.gaphunter.mermaidcompanion.export.BatchExportAction"
+                text="Export Mermaid Diagrams..."
+                description="Export every Mermaid file and Markdown mermaid block in the selection to SVG or PNG (Pro)">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="MermaidCompanion.OpenMarkdownBlockInPreview"
+                class="dev.gaphunter.mermaidcompanion.markdown.OpenMermaidBlockInPreviewAction"
+                text="Open Mermaid Block in Preview"
+                description="Show the ```mermaid block at the caret in the Mermaid Companion preview">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
+        <action id="MermaidCompanion.NewDiagram"
+                class="dev.gaphunter.mermaidcompanion.templates.NewMermaidDiagramAction"
+                text="Mermaid Diagram"
+                description="Create a Mermaid diagram file from a template for any diagram type">
+            <add-to-group group-id="NewGroup" anchor="last"/>
+        </action>
         <action id="MermaidCompanion.UseJetBrainsEditor"
                 class="dev.gaphunter.mermaidcompanion.coexistence.UseJetBrainsMermaidEditorAction"
                 text="Edit Mermaid Files with JetBrains Mermaid Editor"

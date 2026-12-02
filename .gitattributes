@@ -1,3 +1,6 @@
 src/main/resources/mermaid/mermaid.min.js -text
 # Corpus files are compared byte for byte (LF, CRLF, BOM): never convert their line endings.
 src/test/resources/corpus/** -text
+# New-diagram templates are copied byte for byte into the user's file and hashed in template-verdicts.tsv.
+src/main/resources/templates/** -text
+src/test/resources/template-verdicts.tsv -text

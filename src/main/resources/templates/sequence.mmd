@@ -1,0 +1,8 @@
+sequenceDiagram
+    actor User
+    participant App
+    participant API
+    User->>App: Submit form
+    App->>API: POST /orders
+    API-->>App: 201 Created
+    App-->>User: Show confirmation
