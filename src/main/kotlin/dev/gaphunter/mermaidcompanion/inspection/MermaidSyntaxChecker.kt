@@ -67,7 +67,7 @@ object MermaidSyntaxChecker {
     private val SEQUENCE_HEADERS = setOf("sequenceDiagram")
     private val CLASS_HEADERS = setOf("classDiagram", "classDiagram-v2")
 
-    /** Every other diagram type mermaid.js 11.x detects. Not checked: see the class doc. */
+    /** Every other diagram type mermaid.js 12.x detects. Not checked: see the class doc. */
     private val UNCHECKED_HEADERS = setOf(
         "stateDiagram", "stateDiagram-v2", "erDiagram", "gantt", "pie", "journey", "gitGraph",
         "mindmap", "timeline", "quadrantChart", "requirementDiagram", "requirement",
@@ -75,6 +75,10 @@ object MermaidSyntaxChecker {
         "sankey-beta", "sankey", "xychart-beta", "xychart", "block-beta", "block",
         "packet-beta", "packet", "kanban", "architecture-beta", "architecture",
         "radar-beta", "radar", "treemap-beta", "treemap", "info", "zenuml",
+        // mermaid.js 12.4.1 detects these too (verified with mermaid.parse; `venn` alone is not detected).
+        "agentflow", "agentflow-beta", "cynefin-beta", "eventmodeling", "ishikawa", "ishikawa-beta",
+        "railroad-beta", "railroad-ebnf-beta", "railroad-abnf-beta", "railroad-peg-beta", "swimlane-beta",
+        "treeView-beta", "usecase-beta", "venn-beta", "wardley-beta",
     )
 
     /** Sequence statements whose rest of line is a free-text label. */

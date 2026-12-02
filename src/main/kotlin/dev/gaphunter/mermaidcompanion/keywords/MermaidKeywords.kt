@@ -20,6 +20,12 @@ object MermaidKeywords {
         "architecture-beta" to "architecture", "radar" to "radar", "radar-beta" to "radar",
         "treemap" to "treemap", "treemap-beta" to "treemap",
         "C4Context" to "c4", "C4Container" to "c4", "C4Component" to "c4", "C4Dynamic" to "c4", "C4Deployment" to "c4",
+        // Newer types. Only the spellings mermaid.js 12.4.1 detects: `venn` alone, for example, is not a diagram.
+        "agentflow" to "agentflow", "agentflow-beta" to "agentflow", "cynefin-beta" to "cynefin",
+        "eventmodeling" to "eventmodeling", "ishikawa" to "ishikawa", "ishikawa-beta" to "ishikawa",
+        "railroad-beta" to "railroad", "railroad-ebnf-beta" to "railroad", "railroad-abnf-beta" to "railroad",
+        "railroad-peg-beta" to "railroad", "swimlane-beta" to "swimlane", "treeView-beta" to "treeView",
+        "usecase-beta" to "usecase", "venn-beta" to "venn", "wardley-beta" to "wardley",
     )
 
     private val COMMON = setOf("accTitle", "accDescr", "title", "direction")
@@ -55,6 +61,16 @@ object MermaidKeywords {
             "Container_Ext", "ContainerDb", "ContainerQueue", "Component", "Component_Ext", "ComponentDb", "Boundary",
             "Enterprise_Boundary", "System_Boundary", "Container_Boundary", "Node", "Deployment_Node", "Rel", "BiRel",
             "Rel_U", "Rel_D", "Rel_L", "Rel_R", "Rel_Back", "UpdateElementStyle", "UpdateRelStyle", "UpdateLayoutConfig",
+        ),
+        "agentflow" to setOf("flow", "end", "global", "connector"),
+        "cynefin" to setOf("complex", "complicated", "clear", "chaotic", "confusion"),
+        "eventmodeling" to setOf("timeframe", "tf", "resetframe", "rf", "data"),
+        "swimlane" to setOf("subgraph", "end", "classDef", "class", "style", "linkStyle", "click"),
+        "usecase" to setOf("actor", "usecase", "systemBoundary", "end", "classDef", "class", "style", "note"),
+        "venn" to setOf("set", "union", "text", "style"),
+        "wardley" to setOf(
+            "component", "evolve", "evolution", "anchor", "annotation", "annotations", "note", "size",
+            "accelerator", "deaccelerator",
         ),
     )
 
