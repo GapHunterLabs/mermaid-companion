@@ -61,6 +61,7 @@
                                     implementationClass="dev.gaphunter.mermaidcompanion.lang.MermaidEditorHighlighterProvider"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidKeywordAnnotator"/>
         <colorSettingsPage implementation="dev.gaphunter.mermaidcompanion.highlighting.MermaidColorSettingsPage"/>
+        <completion.contributor language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.completion.MermaidCompletionContributor"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidSyntaxAnnotator"/>
         <fileEditorProvider implementation="dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditorProvider"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.coexistence.CoexistenceStartupActivity"/>
