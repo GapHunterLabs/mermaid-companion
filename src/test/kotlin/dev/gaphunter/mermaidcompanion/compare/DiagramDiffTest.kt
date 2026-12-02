@@ -78,6 +78,18 @@ class DiagramDiffTest {
         assertEquals(setOf("a", "b"), e.changed)
     }
 
+    /** The demo pair the walkthrough compares on camera: what the dialog has to report and outline. */
+    @Test
+    fun theDemoDraftComparesAsExpected() {
+        val before = java.io.File("demo/order-flow.mmd").readText()
+        val after = java.io.File("demo/order-flow.v2.mmd").readText()
+        val r = DiagramDiff.compare(before, after)
+        assertEquals(setOf("M", "P"), r.added)
+        assertEquals(emptySet<String>(), r.removed)
+        assertEquals(setOf("C", "I", "J", "L"), r.changed)
+        assertEquals("2 added, 0 removed, 4 changed", DiagramDiff.summary(r))
+    }
+
     @Test
     fun namesThatNeedEscapingStayValidJson() {
         val r = DiagramDiff.compare("flowchart TD\n  a\n", "flowchart TD\n  nodo_ñ\n  データ\n")

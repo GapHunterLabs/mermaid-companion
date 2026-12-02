@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.testFramework.LightVirtualFile
@@ -30,7 +31,12 @@ class OpenMermaidBlockInPreviewAction : AnAction(), DumbAware {
         val editor = e.getData(CommonDataKeys.EDITOR) ?: return
         val file = e.getData(CommonDataKeys.VIRTUAL_FILE) ?: return
         val block = MarkdownMermaidBlocks.blockAt(editor.document.text, editor.caretModel.offset) ?: return
-        FileEditorManager.getInstance(project).openFile(previewFile(file.name, block), true)
+        val preview = previewFile(file.name, block)
+        val manager = FileEditorManager.getInstance(project)
+        manager.openFile(preview, true)
+        // Show the drawing, not the text: the point of the action is to see the diagram.
+        manager.setSelectedEditor(preview, "mermaid-companion-preview")
+        thisLogger().info("Mermaid Companion: opened the Markdown block at line ${block.line} in the preview")
     }
 
     companion object {

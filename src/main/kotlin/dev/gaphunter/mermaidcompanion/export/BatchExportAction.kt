@@ -82,6 +82,9 @@ class BatchExportAction : DumbAwareAction() {
                 }
                 val dirs = (plan.jobs.flatMap { it.targets.values } + plan.markdownCopies.keys).mapNotNull { it.parent }.toSet()
                 LocalFileSystem.getInstance().refreshNioFiles(dirs, true, false, null)
+                com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java).info(
+                    "Mermaid Companion: batch export: ${summary.written} written, ${summary.unchanged} unchanged, ${summary.failures.size} failed",
+                )
                 notify(project, message(summary, indicator.isCanceled), if (summary.failures.isEmpty()) NotificationType.INFORMATION else NotificationType.WARNING)
             }
 

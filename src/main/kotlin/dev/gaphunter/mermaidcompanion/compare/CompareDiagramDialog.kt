@@ -1,6 +1,7 @@
 package dev.gaphunter.mermaidcompanion.compare
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.util.Disposer
@@ -42,6 +43,7 @@ class CompareDiagramDialog(
         title = "Compare Diagram"
         isModal = false
         init()
+        thisLogger().info("Mermaid Companion: compare: ${DiagramDiff.summary(diff)}")
     }
 
     override fun createActions(): Array<Action> = arrayOf(okAction.apply { putValue(Action.NAME, "Close") })
