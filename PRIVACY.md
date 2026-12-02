@@ -33,6 +33,11 @@ anywhere.
 Settings you change for the plugin are saved in the IDE's settings, like any
 other IDE setting, and are never sent anywhere.
 
+"Export Mermaid Diagrams" writes image files and Markdown copies next to the
+diagrams you select, in your project, and reads only the files you select.
+A project theme is read from `.mermaid-theme.json` at the project root.
+Neither is sent anywhere.
+
 ## Network access
 
 **None.** Mermaid Companion makes zero network calls during normal
@@ -44,6 +49,12 @@ A diagram can contain links (`click A "https://..."`). The preview never opens
 them: a click on a linked node moves the caret to that node instead, and the
 preview refuses to load any other page or open any window. Copying a diagram
 (PNG, SVG or a Markdown code block) puts it on your clipboard and nowhere else.
+
+"Compare Diagram with Last Commit" asks the IDE's own version control
+support for the committed version of the file. With Git that is read from
+your local repository; with a centralized system such as Subversion or
+Perforce the IDE may fetch it from your own server, the same way it does
+for any diff. The plugin itself makes no network call.
 
 ## Error reports (only if you send them)
 
