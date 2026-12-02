@@ -342,6 +342,36 @@
             Math.abs(end.x - start.x) <= CLICK_SLOP && Math.abs(end.y - start.y) <= CLICK_SLOP;
     }
 
+    /*
+     * Compare Diagram (Pro): the class a changed node gets. Only the three kinds the IDE computes;
+     * anything else marks nothing.
+     */
+    var DIFF_KINDS = ['added', 'removed', 'changed'];
+
+    function diffClass(kind) {
+        return DIFF_KINDS.indexOf(kind) >= 0 ? 'gh-diff-' + kind : null;
+    }
+
+    /* { name: kind } from the IDE's JSON; names longer than a click target or unknown kinds are dropped. */
+    function parseMarks(json) {
+        var marks = {};
+        var parsed = null;
+        try {
+            parsed = json ? JSON.parse(json) : null;
+        } catch (e) {
+            parsed = null;
+        }
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            return marks;
+        }
+        for (var name in parsed) {
+            if (Object.prototype.hasOwnProperty.call(parsed, name) && name.length <= MAX_TARGET_LENGTH && diffClass(parsed[name])) {
+                marks[name] = parsed[name];
+            }
+        }
+        return marks;
+    }
+
     var api = {
         MIN_SCALE: MIN_SCALE, MAX_SCALE: MAX_SCALE, FIT_MAX_SCALE: FIT_MAX_SCALE,
         zoomAt: zoomAt, panBy: panBy, fit: fit, actualSize: actualSize, wheelFactor: wheelFactor,
@@ -350,7 +380,7 @@
         themeConfig: themeConfig, themeBackground: themeBackground, themeIds: themeIds, THEME_PRESETS: THEME_PRESETS,
         lookConfig: lookConfig, LOOKS: LOOKS, layoutConfig: layoutConfig, LAYOUTS: LAYOUTS,
         limitsConfig: limitsConfig, LIMITS: LIMITS, cleanThemeVariables: cleanThemeVariables,
-        projectThemeConfig: projectThemeConfig
+        projectThemeConfig: projectThemeConfig, diffClass: diffClass, parseMarks: parseMarks
     };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = api;
@@ -370,6 +400,7 @@
     var layout = 'dagre';
     var limits = limitsConfig(null);
     var projectTheme = null; // the project's theme (Pro), or null
+    var marks = {};          // Compare Diagram: { node name: 'added' | 'removed' | 'changed' }
     var lastText = null;
     var lastGoodText = null; // the text of the last render that succeeded: what an export exports
     var renderSeq = 0;
@@ -576,6 +607,7 @@
             if (svg) {
                 naturalize(svg);
             }
+            applyMarks();
             setError(null);
             if (!hasFitted) {
                 hasFitted = true;
@@ -627,6 +659,46 @@
 
     root.gapHunterSetLook = function (name) {
         look = lookConfig(name).look;
+        if (lastText !== null) {
+            root.gapHunterRender(lastText);
+        }
+    };
+
+    /* Outlines each marked node on the diagram on screen; elements are matched like a click is. */
+    function applyMarks() {
+        if (Object.keys(marks).length === 0) {
+            return;
+        }
+        if (!document.getElementById('gh-diff-style')) {
+            var style = document.createElement('style');
+            style.id = 'gh-diff-style';
+            style.textContent =
+                '.gh-diff-added > :is(rect, polygon, circle, ellipse, path) { stroke: #1a7f37 !important; stroke-width: 4px !important; }' +
+                '.gh-diff-removed > :is(rect, polygon, circle, ellipse, path) { stroke: #cf222e !important; stroke-width: 4px !important; stroke-dasharray: 6 3 !important; }' +
+                '.gh-diff-changed > :is(rect, polygon, circle, ellipse, path) { stroke: #bf8700 !important; stroke-width: 4px !important; }';
+            document.head.appendChild(style);
+        }
+        var prefix = shownRenderId ? shownRenderId + '-' : '';
+        var all = stage.querySelectorAll('[id], [name], [data-id]');
+        for (var i = 0; i < all.length; i++) {
+            var n = all[i];
+            var id = n.getAttribute('id') || '';
+            if (prefix && id.indexOf(prefix) === 0) {
+                id = id.substring(prefix.length);
+            }
+            var t = clickTarget(id, n.getAttribute('class'), n.getAttribute('name') || n.getAttribute('data-id'), true);
+            if (t && t.indexOf('name:') === 0) {
+                var cls = diffClass(marks[t.substring(5)]);
+                if (cls && n.classList) {
+                    n.classList.add(cls);
+                }
+            }
+        }
+    }
+
+    /* Compare Diagram (Pro): which nodes to outline, as JSON { name: kind }; '' clears. */
+    root.gapHunterSetMarks = function (json) {
+        marks = parseMarks(json);
         if (lastText !== null) {
             root.gapHunterRender(lastText);
         }

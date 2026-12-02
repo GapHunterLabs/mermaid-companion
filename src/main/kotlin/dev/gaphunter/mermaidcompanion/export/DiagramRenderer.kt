@@ -73,19 +73,7 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
         }
     }
 
-    /** The preview's own settings, with the same license rules. */
-    private fun settingsScript(): List<String> {
-        val theme = if (ProGate.allowsThemes()) PreviewTheme.current else PreviewTheme.DEFAULT
-        val look = if (ProGate.allowsThemes()) DiagramLook.current else DiagramLook.CLASSIC
-        val projectTheme = ProjectTheme.effective(project).json ?: ""
-        return listOf(
-            "window.gapHunterSetLook('${look.id}');",
-            "window.gapHunterSetTheme('${theme.id}');",
-            "window.gapHunterSetLayout('${DiagramLayout.effective().id}');",
-            "window.gapHunterSetLimits(${RenderLimits.effective().toJs()});",
-            "window.gapHunterSetProjectTheme(`${MermaidJsEscaper.escapeForTemplateLiteral(projectTheme)}`);",
-        )
-    }
+    private fun settingsScript(): List<String> = PreviewScripts.settings(project)
 
     /** Waits until the hidden page is up; false when it doesn't load in time (no JCEF, or JCEF failing). */
     fun awaitReady(seconds: Long): Boolean = try {

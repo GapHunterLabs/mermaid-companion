@@ -42,6 +42,8 @@
     <depends optional="true" config-file="mermaid-companion-jcef.xml">com.intellij.modules.jcef</depends>
     <!-- ```mermaid blocks in Markdown files get this plugin's colors, validation and completion. -->
     <depends optional="true" config-file="mermaid-companion-markdown.xml">org.intellij.plugins.markdown</depends>
+    <!-- Compare a diagram with its last committed version (Pro). -->
+    <depends optional="true" config-file="mermaid-companion-vcs.xml">com.intellij.modules.vcs</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="Mermaid Companion" displayType="BALLOON"/>
@@ -74,6 +76,13 @@
     </extensions>
 
     <actions>
+        <action id="MermaidCompanion.CompareWithFile"
+                class="dev.gaphunter.mermaidcompanion.compare.CompareDiagramWithFileAction"
+                text="Compare Diagram with File..."
+                description="Draw this diagram next to another Mermaid file, with added, removed and changed nodes outlined (Pro)">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
         <action id="MermaidCompanion.BatchExport"
                 class="dev.gaphunter.mermaidcompanion.export.BatchExportAction"
                 text="Export Mermaid Diagrams..."

@@ -125,4 +125,21 @@ class PreviewConfigScriptTest {
         assert.strictEqual(pt({ extends: '__proto__', themeVariables: { a: 'b' } }).config.themeVariables.a, 'b');
         """,
     )
+
+    @Test
+    fun diffMarksAcceptOnlyTheThreeKindsAndPlainObjects() = runNode(
+        """
+        assert.strictEqual(p.diffClass('added'), 'gh-diff-added');
+        assert.strictEqual(p.diffClass('removed'), 'gh-diff-removed');
+        assert.strictEqual(p.diffClass('changed'), 'gh-diff-changed');
+        for (const bad of [undefined, null, '', 'Added', 'moved', 'added ', 1, {}]) assert.strictEqual(p.diffClass(bad), null);
+        assert.deepStrictEqual(p.parseMarks('{"a":"added","b":"removed","c":"changed"}'), { a: 'added', b: 'removed', c: 'changed' });
+        // Unknown kinds, over-long names, non-objects and broken JSON mark nothing.
+        assert.deepStrictEqual(p.parseMarks('{"a":"zzz","b":1,"c":null}'), {});
+        assert.deepStrictEqual(p.parseMarks(JSON.stringify({ ['x'.repeat(257)]: 'added', ok: 'added' })), { ok: 'added' });
+        for (const bad of ['', null, undefined, '[]', '"x"', '42', '{', '{"a":"added"} x']) assert.deepStrictEqual(p.parseMarks(bad), {});
+        assert.deepStrictEqual(p.parseMarks('{"__proto__":"added"}'), {});
+        assert.strictEqual({}.polluted, undefined);
+        """,
+    )
 }

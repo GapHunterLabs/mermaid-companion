@@ -1,0 +1,12 @@
+<!-- Loaded only in IDEs with version control support. -->
+<idea-plugin>
+    <actions>
+        <action id="MermaidCompanion.CompareWithCommitted"
+                class="dev.gaphunter.mermaidcompanion.compare.CompareDiagramWithCommittedAction"
+                text="Compare Diagram with Last Commit"
+                description="Draw the last committed version of this diagram next to the current one, with changed nodes outlined (Pro)">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

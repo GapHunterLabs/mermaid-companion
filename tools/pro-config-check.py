@@ -111,6 +111,22 @@ with sync_playwright() as pw:
     page.evaluate("(j) => window.gapHunterSetProjectTheme(j)", "{not json")
     ok, back = render(FLOW)
     check("an invalid project theme leaves the selected theme", ok and "#ff00aa" not in back.lower())
+    # Compare Diagram: marked nodes get their outline class, others don't.
+    page.evaluate("window.gapHunterSetProjectTheme('')")
+    page.evaluate("(j) => window.gapHunterSetMarks(j)", '{"b": "added", "c": "changed"}')
+    ok, svg = render("flowchart TD\n  a --> b\n  a --> c\n")
+    marked = page.evaluate("""() => Array.from(document.querySelectorAll('#stage [class*="gh-diff-"]')).map(n => n.id + ' ' + n.getAttribute('class'))""")
+    check("added and changed nodes are outlined, others aren't",
+          ok and len(marked) == 2 and any("flowchart-b-" in m and "gh-diff-added" in m for m in marked)
+          and any("flowchart-c-" in m and "gh-diff-changed" in m for m in marked), str(marked))
+    page.evaluate("window.gapHunterSetMarks('')")
+    ok, svg = render("flowchart TD\n  a --> b\n")
+    check("clearing the marks removes the outlines", ok and "gh-diff-" not in svg)
+    ok, _ = render("sequenceDiagram\n  Alice->>Bob: hi\n")
+    page.evaluate("(j) => window.gapHunterSetMarks(j)", '{"Bob": "removed"}')
+    page.wait_for_timeout(1500)
+    seq = page.evaluate("""() => Array.from(document.querySelectorAll('#stage .gh-diff-removed')).length""")
+    check("a sequence participant can be outlined", seq >= 1, str(seq))
     browser.close()
 
 print(f"{len(failures)} failed" if failures else "all checks passed")
