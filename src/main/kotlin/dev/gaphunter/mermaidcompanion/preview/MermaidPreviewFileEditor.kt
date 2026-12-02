@@ -670,7 +670,7 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
     }
 
     /** Pro: opens the project's `.mermaid-theme.json`, creating a starter one when there is none. */
-    private inner class ProjectThemeAction : DumbAwareAction("Project Theme (.mermaid-theme.json)...") {
+    private inner class ProjectThemeAction : DumbAwareAction("Project Theme...") {
         override fun actionPerformed(e: AnActionEvent) {
             if (!ProGate.isOpen()) {
                 CheckLicense.requestLicense("A project theme is part of Mermaid Companion Pro.")
