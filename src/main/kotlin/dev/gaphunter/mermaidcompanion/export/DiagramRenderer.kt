@@ -35,7 +35,9 @@ import java.util.concurrent.CompletableFuture
  */
 class DiagramRenderer(private val project: Project, parent: Disposable) : DiagramExporter, Disposable {
 
-    private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setOffScreenRendering(true).build()
+    // Never added to a window, so the native browser has to be created right away: by default JCEF creates it when
+    // the component is first shown, and a hidden page would then never load.
+    private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setOffScreenRendering(true).setCreateImmediately(true).build()
     private val bridge = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val loaded = CompletableFuture<Unit>()
     private val lock = Any()
