@@ -19,8 +19,12 @@ Each feature on its own:
 [live preview, zoom & pan](docs/media/03-preview-zoom.gif) ·
 [click a shape, jump to its line](docs/media/06-click-to-source.gif) ·
 [copy to the clipboard](docs/media/07-copy.gif) ·
+[Mermaid blocks in Markdown](docs/media/08-markdown.gif) ·
+[completion of shapes, keywords and ids](docs/media/09-completion.gif) ·
 [diagram themes and looks (Pro)](docs/media/04-themes.gif) ·
-[Export on Save (Pro)](docs/media/05-export-on-save.gif)
+[Export on Save (Pro)](docs/media/05-export-on-save.gif) ·
+[export every diagram of a folder (Pro)](docs/media/11-batch-export.gif) ·
+[compare two versions (Pro)](docs/media/10-compare.gif)
 
 ## Why it exists
 
