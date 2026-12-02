@@ -68,7 +68,14 @@ class BatchExportAction : DumbAwareAction() {
             notify(project, "No diagrams to export in the selection.", NotificationType.INFORMATION)
             return
         }
-        val renderer = DiagramRenderer(project, project)
+        val renderer = try {
+            DiagramRenderer(project, project)
+        } catch (e: RuntimeException) {
+            com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java)
+                .warn("Mermaid Companion: batch export: the hidden preview couldn't be created", e)
+            notify(project, "Diagrams can't be exported: the hidden preview couldn't be created.", NotificationType.WARNING)
+            return
+        }
         object : Task.Backgroundable(project, "Exporting Mermaid diagrams", true) {
             override fun run(indicator: ProgressIndicator) {
                 if (!renderer.awaitReady(30)) {

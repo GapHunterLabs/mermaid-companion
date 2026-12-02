@@ -35,9 +35,10 @@ import java.util.concurrent.CompletableFuture
  */
 class DiagramRenderer(private val project: Project, parent: Disposable) : DiagramExporter, Disposable {
 
-    // Never added to a window, so the native browser has to be created right away: by default JCEF creates it when
-    // the component is first shown, and a hidden page would then never load.
-    private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setOffScreenRendering(true).setCreateImmediately(true).build()
+    // Never added to a window, so the native browser is created explicitly at the end of init: by default JCEF creates
+    // it when the component is first shown, and a hidden page would then never load. Not at build time, because the
+    // JS bridge below can only be created before the browser exists.
+    private val browser: JBCefBrowser = JBCefBrowser.createBuilder().setOffScreenRendering(true).build()
     private val bridge = JBCefJSQuery.create(browser as JBCefBrowserBase)
     private val loaded = CompletableFuture<Unit>()
     private val lock = Any()
@@ -69,6 +70,7 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
                 loaded.complete(Unit)
             }
         }, browser.cefBrowser)
+        browser.createImmediately()
         ApplicationManager.getApplication().executeOnPooledThread {
             val html = PreviewPage.html(MermaidBundle.scriptContent, PreviewPage.companionScript)
             ApplicationManager.getApplication().invokeLater { if (!Disposer.isDisposed(this)) browser.loadHTML(html) }
