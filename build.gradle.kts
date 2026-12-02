@@ -13,6 +13,11 @@ dependencies {
 
     intellijPlatform {
         intellijIdea("2025.2.6.2")
+        // Optional at runtime (plugin.xml): ```mermaid blocks in Markdown files.
+        bundledPlugin("org.intellij.plugins.markdown")
+        // Markdown injects code into ```fences from a module that needs IntelliLang, bundled and on in every real
+        // IDE; tests have to load it themselves.
+        testBundledPlugin("org.intellij.intelliLang")
 
         // Add bundledPlugin(...) lines here only for what this plugin
         // actually depends on (e.g. "com.intellij.java",

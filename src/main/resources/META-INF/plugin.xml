@@ -40,6 +40,8 @@
          in a real 2026.2.3 sandbox). Optional because 2024.3-2025.2 have no
          such id; JCEF is plain core API there. -->
     <depends optional="true" config-file="mermaid-companion-jcef.xml">com.intellij.modules.jcef</depends>
+    <!-- ```mermaid blocks in Markdown files get this plugin's colors, validation and completion. -->
+    <depends optional="true" config-file="mermaid-companion-markdown.xml">org.intellij.plugins.markdown</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="Mermaid Companion" displayType="BALLOON"/>
@@ -69,6 +71,12 @@
     </extensions>
 
     <actions>
+        <action id="MermaidCompanion.OpenMarkdownBlockInPreview"
+                class="dev.gaphunter.mermaidcompanion.markdown.OpenMermaidBlockInPreviewAction"
+                text="Open Mermaid Block in Preview"
+                description="Show the ```mermaid block at the caret in the Mermaid Companion preview">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+        </action>
         <action id="MermaidCompanion.NewDiagram"
                 class="dev.gaphunter.mermaidcompanion.templates.NewMermaidDiagramAction"
                 text="Mermaid Diagram"
