@@ -1,7 +1,7 @@
 package dev.gaphunter.mermaidcompanion.preview
 
 /**
- * Lazily reads the bundled mermaid.js (pinned 11.16.1, MIT, downloaded
+ * Lazily reads the bundled mermaid.js (pinned 12.4.1, MIT, downloaded
  * once and committed under `resources/mermaid/` alongside its
  * `LICENSE-mermaid.txt` -- never fetched at runtime) once per IDE
  * session and caches it in memory. `JBCefBrowserBase.loadHTML` takes a

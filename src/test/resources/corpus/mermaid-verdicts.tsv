@@ -13,7 +13,7 @@ invalid-flowchart-multiline-label-unclosed.mmd	error	Parse error on line 5: ...n
 invalid-flowchart-paren-in-edge-label.mmd	error	Parse error on line 2: ...t LR A -->|yes :)| B ----------------------^ Expecting 'PIPE', 'TAGEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got 'PE'
 invalid-mismatched-bracket.mmd	error	Parse error on line 2: ...chart TD A[Start) --> B ----------------------^ Expecting 'SQE', 'TAGEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got 'PE'
 invalid-pie-unterminated-label.mmd	error	Parsing failed: Lexer error on line 2, column 5: unexpected character: ->"<- at offset: 19, skipped 5 characters. Parse error on line 2, column 11: Expecting to
-invalid-sequence-missing-arrow-target.mmd	error	Parse error on line 2: ...Diagram Alice->>: hello ----------------------^ Expecting '+', '-', '()', 'ACTOR', got 'TXT'
+invalid-sequence-missing-arrow-target.mmd	error	Parse error on line 2: ...Diagram Alice->>: hello ----------------------^ Expecting 'link', '+', '-', '()', 'ACTOR', got 'TXT'
 invalid-sequence-unbalanced-participant.mmd	error	Parse error on line 5: ... Alice->>Alice: hi ---------------------^ Expecting 'CONFIG_END', got '1'
 invalid-state-unclosed-composite.mmd	error	Parse error on line 3: ... [*] --> Slow ---------------------^ Expecting 'SPACE', 'NL', 'HIDE_EMPTY', 'scale', 'COMPOSIT_STATE', 'STRUCT_STOP', 'STATE_DESCR', '
 invalid-subgraph-without-end.mmd	error	Parse error on line 5: ...ph one A --> B --------------------^ Expecting 'SEMI', 'NEWLINE', 'SPACE', 'EOF', 'subgraph', 'end', 'acc_title', 'acc_descr', 'acc_de
@@ -25,11 +25,11 @@ invalid-zenuml-not-bundled.mmd	error	No diagram type detected matching given con
 valid-architecture.mmd	ok	architecture
 valid-block.mmd	ok	block
 valid-c4.mmd	ok	c4
-valid-class-basic.mmd	ok	class
-valid-class-generics-annotations.mmd	ok	class
-valid-class-member-unbalanced.mmd	ok	class
-valid-class-namespace.mmd	ok	class
-valid-class-relation-label-paren.mmd	ok	class
+valid-class-basic.mmd	ok	classDiagram
+valid-class-generics-annotations.mmd	ok	classDiagram
+valid-class-member-unbalanced.mmd	ok	classDiagram
+valid-class-namespace.mmd	ok	classDiagram
+valid-class-relation-label-paren.mmd	ok	classDiagram
 valid-class-v2-header.mmd	ok	classDiagram
 valid-er-attributes.mmd	ok	er
 valid-er.mmd	ok	er

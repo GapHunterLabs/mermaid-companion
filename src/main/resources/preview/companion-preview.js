@@ -186,6 +186,93 @@
         return { look: LOOKS.indexOf(id) >= 0 ? id : 'classic' };
     }
 
+    /*
+     * Layout engines. mermaid.js 12 lays diagrams out with ELK unless told otherwise, which moves every
+     * existing diagram (and rewrites every Export on Save file); dagre stays the default here, the layout
+     * diagrams had before. Anything unknown is dagre too.
+     */
+    var LAYOUTS = ['dagre', 'elk', 'layered'];
+
+    function layoutConfig(id) {
+        return { layout: LAYOUTS.indexOf(id) >= 0 ? id : 'dagre' };
+    }
+
+    /*
+     * mermaid.js's size limits. A value outside the accepted range, or not a whole number, falls back
+     * to mermaid's own default: a typo never removes the limit, and never sets one so low that
+     * ordinary diagrams fail.
+     */
+    var LIMITS = {
+        maxTextSize: { def: 50000, min: 1000, max: 1000000 },
+        maxEdges: { def: 500, min: 50, max: 5000 }
+    };
+
+    function limitValue(name, value) {
+        var spec = LIMITS[name];
+        var n = typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : value;
+        return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= spec.min && n <= spec.max ? n : spec.def;
+    }
+
+    function limitsConfig(limits) {
+        var l = limits || {};
+        return { maxTextSize: limitValue('maxTextSize', l.maxTextSize), maxEdges: limitValue('maxEdges', l.maxEdges) };
+    }
+
+    /*
+     * A project theme: theme variables shared by a team (fonts, colors). mermaid.js applies
+     * themeVariables only on its `base` theme, so a project theme starts from `base`, or from one of
+     * the presets when it names one. Only plain names and short string, number or boolean values are
+     * kept; everything else is dropped rather than handed to mermaid as CSS.
+     */
+    var MAX_THEME_KEYS = 200;
+    var MAX_THEME_VALUE = 200;
+
+    function cleanThemeVariables(vars) {
+        var clean = {};
+        var count = 0;
+        if (!vars || typeof vars !== 'object' || Array.isArray(vars)) {
+            return clean;
+        }
+        for (var key in vars) {
+            if (!Object.prototype.hasOwnProperty.call(vars, key) || count >= MAX_THEME_KEYS) {
+                continue;
+            }
+            if (!/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(key)) {
+                continue;
+            }
+            var v = vars[key];
+            var ok = (typeof v === 'string' && v.length <= MAX_THEME_VALUE && !/[<>{};]/.test(v)) ||
+                typeof v === 'boolean' || (typeof v === 'number' && isFinite(v));
+            if (ok) {
+                clean[key] = v;
+                count++;
+            }
+        }
+        return clean;
+    }
+
+    function projectThemeConfig(projectTheme) {
+        if (!projectTheme || typeof projectTheme !== 'object') {
+            return null;
+        }
+        var overrides = cleanThemeVariables(projectTheme.themeVariables);
+        if (Object.keys(overrides).length === 0) {
+            return null;
+        }
+        var preset = Object.prototype.hasOwnProperty.call(THEME_PRESETS, projectTheme.extends) ? THEME_PRESETS[projectTheme.extends] : null;
+        var start = preset ? preset.vars : {};
+        var vars = {};
+        for (var a in start) {
+            vars[a] = start[a];
+        }
+        for (var b in overrides) {
+            vars[b] = overrides[b];
+        }
+        var bg = typeof vars.background === 'string' && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(vars.background) ?
+            vars.background : (preset ? preset.background : '#ffffff');
+        return { config: { theme: 'base', themeVariables: vars }, background: bg };
+    }
+
     function themeIds() {
         return Object.keys(BUILT_IN_THEMES).concat(Object.keys(THEME_PRESETS));
     }
@@ -261,7 +348,9 @@
         isTooLargeStandIn: isTooLargeStandIn, canvasFits: canvasFits, pngOptions: pngOptions, exportPrefix: exportPrefix,
         clickTarget: clickTarget, isClick: isClick,
         themeConfig: themeConfig, themeBackground: themeBackground, themeIds: themeIds, THEME_PRESETS: THEME_PRESETS,
-        lookConfig: lookConfig, LOOKS: LOOKS
+        lookConfig: lookConfig, LOOKS: LOOKS, layoutConfig: layoutConfig, LAYOUTS: LAYOUTS,
+        limitsConfig: limitsConfig, LIMITS: LIMITS, cleanThemeVariables: cleanThemeVariables,
+        projectThemeConfig: projectThemeConfig
     };
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = api;
@@ -278,6 +367,9 @@
     var view = { scale: 1, x: 0, y: 0 };
     var theme = 'default';
     var look = 'classic';
+    var layout = 'dagre';
+    var limits = limitsConfig(null);
+    var projectTheme = null; // the project's theme (Pro), or null
     var lastText = null;
     var lastGoodText = null; // the text of the last render that succeeded: what an export exports
     var renderSeq = 0;
@@ -330,7 +422,7 @@
     }
 
     function background() {
-        return themeBackground(theme);
+        return projectTheme ? projectTheme.background : themeBackground(theme);
     }
 
     function maxTextSize() {
@@ -373,11 +465,14 @@
      */
     function configFor(extra) {
         var config = { startOnLoad: false, suppressErrorRendering: true, handDrawnSeed: 1 };
-        var t = themeConfig(theme);
+        var t = projectTheme ? projectTheme.config : themeConfig(theme);
         for (var tk in t) {
             config[tk] = t[tk];
         }
         config.look = lookConfig(look).look;
+        config.layout = layoutConfig(layout).layout;
+        config.maxTextSize = limits.maxTextSize;
+        config.maxEdges = limits.maxEdges;
         for (var key in (extra || {})) {
             config[key] = extra[key];
         }
@@ -532,6 +627,34 @@
 
     root.gapHunterSetLook = function (name) {
         look = lookConfig(name).look;
+        if (lastText !== null) {
+            root.gapHunterRender(lastText);
+        }
+    };
+
+    root.gapHunterSetLayout = function (name) {
+        layout = layoutConfig(name).layout;
+        if (lastText !== null) {
+            root.gapHunterRender(lastText);
+        }
+    };
+
+    root.gapHunterSetLimits = function (next) {
+        limits = limitsConfig(next);
+        if (lastText !== null) {
+            root.gapHunterRender(lastText);
+        }
+    };
+
+    /* The project theme as JSON text (Pro), or null/'' to go back to the selected theme. */
+    root.gapHunterSetProjectTheme = function (json) {
+        var parsed = null;
+        try {
+            parsed = json ? JSON.parse(json) : null;
+        } catch (e) {
+            parsed = null;
+        }
+        projectTheme = projectThemeConfig(parsed);
         if (lastText !== null) {
             root.gapHunterRender(lastText);
         }
