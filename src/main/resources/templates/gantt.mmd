@@ -1,0 +1,9 @@
+gantt
+    title Release plan
+    dateFormat YYYY-MM-DD
+    section Build
+    Design         :done,   d1, 2026-01-05, 5d
+    Implementation :active, d2, after d1, 10d
+    section Ship
+    Testing        :        d3, after d2, 5d
+    Release        :milestone, after d3, 0d

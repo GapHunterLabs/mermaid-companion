@@ -1,0 +1,12 @@
+erDiagram
+    CUSTOMER ||--o{ ORDER : places
+    ORDER ||--|{ LINE_ITEM : contains
+    CUSTOMER {
+        string id PK
+        string name
+    }
+    ORDER {
+        string id PK
+        string customerId FK
+        date placedAt
+    }

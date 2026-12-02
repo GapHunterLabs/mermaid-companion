@@ -1,0 +1,9 @@
+usecase-beta
+direction LR
+actor Customer("Customer")
+systemBoundary "Shop"
+  Browse("Browse products")
+  Checkout("Place an order")
+end
+Customer --> Browse
+Customer --> Checkout

@@ -1,0 +1,8 @@
+agentflow TB
+  flow review["Review agent"]
+    input["Collect changes"]@{ shape: input }
+    analyse["Analyse the diff"]@{ shape: task }
+    lint["run_linter"]@{ shape: tool }
+    ok["Clean?"]@{ shape: decision }
+    input --> analyse --> lint --> ok
+  end

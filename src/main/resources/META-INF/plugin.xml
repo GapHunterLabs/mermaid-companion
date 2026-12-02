@@ -68,6 +68,12 @@
     </extensions>
 
     <actions>
+        <action id="MermaidCompanion.NewDiagram"
+                class="dev.gaphunter.mermaidcompanion.templates.NewMermaidDiagramAction"
+                text="Mermaid Diagram"
+                description="Create a Mermaid diagram file from a template for any diagram type">
+            <add-to-group group-id="NewGroup" anchor="last"/>
+        </action>
         <action id="MermaidCompanion.UseJetBrainsEditor"
                 class="dev.gaphunter.mermaidcompanion.coexistence.UseJetBrainsMermaidEditorAction"
                 text="Edit Mermaid Files with JetBrains Mermaid Editor"

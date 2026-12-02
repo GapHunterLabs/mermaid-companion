@@ -1,0 +1,7 @@
+C4Context
+    title System context for the shop
+    Person(customer, "Customer", "Buys products online")
+    System(shop, "Online shop", "Lets customers browse and order")
+    System_Ext(payments, "Payment provider", "Charges cards")
+    Rel(customer, shop, "Uses")
+    Rel(shop, payments, "Charges through")

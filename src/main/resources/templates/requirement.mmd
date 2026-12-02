@@ -1,0 +1,11 @@
+requirementDiagram
+    requirement login_req {
+        id: 1
+        text: Users can sign in with email and password.
+        risk: medium
+        verifymethod: test
+    }
+    element login_page {
+        type: page
+    }
+    login_page - satisfies -> login_req

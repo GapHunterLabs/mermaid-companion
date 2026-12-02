@@ -1,0 +1,11 @@
+classDiagram
+    class Order {
+        +String id
+        +List~Item~ items
+        +total() Decimal
+    }
+    class Item {
+        +String sku
+        +int quantity
+    }
+    Order "1" *-- "many" Item : contains
