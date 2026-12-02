@@ -74,6 +74,13 @@
     </extensions>
 
     <actions>
+        <action id="MermaidCompanion.BatchExport"
+                class="dev.gaphunter.mermaidcompanion.export.BatchExportAction"
+                text="Export Mermaid Diagrams..."
+                description="Export every Mermaid file and Markdown mermaid block in the selection to SVG or PNG (Pro)">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="MermaidCompanion.OpenMarkdownBlockInPreview"
                 class="dev.gaphunter.mermaidcompanion.markdown.OpenMermaidBlockInPreviewAction"
                 text="Open Mermaid Block in Preview"
