@@ -72,6 +72,8 @@ class BatchExportAction : DumbAwareAction() {
         object : Task.Backgroundable(project, "Exporting Mermaid diagrams", true) {
             override fun run(indicator: ProgressIndicator) {
                 if (!renderer.awaitReady(30)) {
+                    com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java)
+                        .warn("Mermaid Companion: batch export: the hidden preview didn't start within 30 s")
                     notify(project, "Diagrams can't be exported: the hidden preview didn't start.", NotificationType.WARNING)
                     return
                 }
@@ -132,13 +134,21 @@ class BatchExportAction : DumbAwareAction() {
     }
 
     private class OptionsDialog(project: Project) : DialogWrapper(project) {
-        private val svg = JBCheckBox("SVG", true)
-        private val png = JBCheckBox("PNG")
-        private val copies = JBCheckBox("Markdown copies with images (<file>.rendered.md)")
+        // The choices of the last export, remembered IDE-wide (SVG only the first time).
+        private val svg = JBCheckBox("SVG", BatchExportChoices.svg)
+        private val png = JBCheckBox("PNG", BatchExportChoices.png)
+        private val copies = JBCheckBox("Markdown copies with images (<file>.rendered.md)", BatchExportChoices.markdownCopies)
 
         init {
             title = "Export Mermaid Diagrams"
             init()
+        }
+
+        override fun doOKAction() {
+            BatchExportChoices.svg = svg.isSelected
+            BatchExportChoices.png = png.isSelected
+            BatchExportChoices.markdownCopies = copies.isSelected
+            super.doOKAction()
         }
 
         fun options() = BatchExport.Options(
@@ -164,4 +174,20 @@ class BatchExportAction : DumbAwareAction() {
     companion object {
         const val MAX_FILE_BYTES = 1_000_000L
     }
+}
+
+/** The last choices of "Export Mermaid Diagrams", remembered IDE-wide. */
+object BatchExportChoices {
+    private const val PREFIX = "dev.gaphunter.mermaidcompanion.batch."
+    private fun props() = com.intellij.ide.util.PropertiesComponent.getInstance()
+
+    var svg: Boolean
+        get() = props().getBoolean(PREFIX + "svg", true)
+        set(value) = props().setValue(PREFIX + "svg", value, true)
+    var png: Boolean
+        get() = props().getBoolean(PREFIX + "png", false)
+        set(value) = props().setValue(PREFIX + "png", value, false)
+    var markdownCopies: Boolean
+        get() = props().getBoolean(PREFIX + "markdownCopies", false)
+        set(value) = props().setValue(PREFIX + "markdownCopies", value, false)
 }
