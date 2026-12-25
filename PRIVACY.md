@@ -50,6 +50,11 @@ them: a click on a linked node moves the caret to that node instead, and the
 preview refuses to load any other page or open any window. Copying a diagram
 (PNG, SVG or a Markdown code block) puts it on your clipboard and nowhere else.
 
+A diagram can also name a resource on the web: an image shape, an image in a
+label, an address in the theme CSS, a video. The page the preview, the exports
+and the compare dialog render in blocks every network request, so none of them
+is ever fetched, and a remote image shows as missing.
+
 "Compare Diagram with Last Commit" asks the IDE's own version control
 support for the committed version of the file. With Git that is read from
 your local repository; with a centralized system such as Subversion or
