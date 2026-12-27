@@ -171,10 +171,15 @@ class PreviewScriptNegativeTest {
     )
 
     @Test
-    fun `the canvas size check sits exactly on Chromium's limits`() = runNode(
+    fun `the canvas size check sits exactly on Chromium's side limit and the 40 million pixel limit`() = runNode(
         """
         assert.ok(p.canvasFits(65535, 1)); assert.ok(!p.canvasFits(65536, 1)); assert.ok(!p.canvasFits(1, 65536));
-        assert.ok(p.canvasFits(16384, 16384)); assert.ok(!p.canvasFits(16385, 16384));
+        assert.ok(p.canvasFits(40000, 1000), 'exactly 40 million pixels');
+        assert.ok(!p.canvasFits(40001, 1000), 'one column more');
+        assert.ok(!p.canvasFits(1000, 40001), 'one row more');
+        assert.ok(p.canvasFits(6324, 6324)); assert.ok(!p.canvasFits(6325, 6325));
+        assert.ok(p.canvasFits(65535, 610)); assert.ok(!p.canvasFits(65535, 611));
+        assert.ok(!p.canvasFits(16384, 16384), 'Chromium draws this, about 1 GB, but an export never asks it to');
         for (const bad of [0, -1, NaN, Infinity]) { assert.ok(!p.canvasFits(bad, 10)); assert.ok(!p.canvasFits(10, bad)); }
         """,
     )
