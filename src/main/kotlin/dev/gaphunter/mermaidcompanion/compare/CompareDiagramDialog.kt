@@ -8,12 +8,15 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.ui.JBSplitter
 import com.intellij.ui.jcef.JBCefBrowser
 import com.intellij.util.ui.JBUI
+import dev.gaphunter.mermaidcompanion.export.DiagramRenderer
 import dev.gaphunter.mermaidcompanion.export.PreviewScripts
 import dev.gaphunter.mermaidcompanion.preview.MermaidBundle
 import dev.gaphunter.mermaidcompanion.preview.MermaidJsEscaper
+import dev.gaphunter.mermaidcompanion.preview.NavigationGuard
 import dev.gaphunter.mermaidcompanion.preview.PreviewPage
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
+import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefRequestHandlerAdapter
 import org.cef.network.CefRequest
@@ -67,6 +70,10 @@ class CompareDiagramDialog(
         browser.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean): Boolean = loaded
         }, browser.cefBrowser)
+        browser.jbCefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
+            override fun onBeforePopup(b: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean =
+                NavigationGuard.cancelPopup(targetUrl)
+        }, browser.cefBrowser)
         browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
             override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
                 if (!frame.isMain || loaded) return
@@ -85,6 +92,23 @@ class CompareDiagramDialog(
         return JPanel(BorderLayout()).apply {
             add(JLabel(title).apply { border = JBUI.Borders.empty(2, 6) }, BorderLayout.NORTH)
             add(browser.component, BorderLayout.CENTER)
+        }
+    }
+
+    companion object {
+        internal const val NO_JCEF = "Diagrams can't be compared: this IDE build doesn't support JCEF."
+
+        /** Whether this IDE can draw the two diagrams; injectable, since the test IDE has no embedded browser. */
+        @Volatile
+        internal var jcefSupported: () -> Boolean = { DiagramRenderer.isSupported() }
+
+        /** Shows the two versions side by side, or says why it can't where JCEF isn't available. */
+        fun open(project: Project, before: String, after: String, beforeTitle: String, afterTitle: String) {
+            if (!jcefSupported()) {
+                thisLogger().info("Mermaid Companion: compare not opened, JCEF isn't supported")
+                return notify(project, NO_JCEF)
+            }
+            CompareDiagramDialog(project, before, after, beforeTitle, afterTitle).show()
         }
     }
 }

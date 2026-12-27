@@ -291,16 +291,15 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
         val text = document?.text ?: return
         val tokenArgument = if (token != null) ", $token" else ""
         js("window.gapHunterRender(`${MermaidJsEscaper.escapeForTemplateLiteral(text)}`$tokenArgument);")
-        // Real render only -- never fires for a null document or before the
-        // preview page has actually finished loading. Already debounced by
-        // the Alarm above (documentChanged), so this doesn't fire per keystroke.
-        if (text.isNotBlank()) ReviewPrompt.recordHit(project)
     }
 
     private fun handle(message: BridgeMessage) {
+        if (!BridgeGate.allows(message)) return
         when (message) {
+            // The page says "shown" only when a new diagram is on screen, so a render that fails doesn't count.
+            BridgeMessage.Shown -> ReviewPrompt.recordHit(project)
             is BridgeMessage.Zoom -> zoomLabel.text = "${message.percent}%"
-            is BridgeMessage.Svg -> if (ProGate.allowsSvgExport()) save("svg", message.markup.toByteArray(Charsets.UTF_8))
+            is BridgeMessage.Svg -> save("svg", message.markup.toByteArray(Charsets.UTF_8))
             is BridgeMessage.Png -> save("png", message.bytes)
             is BridgeMessage.Failure -> notify(message.message, NotificationType.WARNING)
             is BridgeMessage.Rendered -> coordinator.onRendered(message.token)

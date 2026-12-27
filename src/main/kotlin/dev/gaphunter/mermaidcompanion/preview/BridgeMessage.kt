@@ -13,6 +13,9 @@ sealed interface BridgeMessage {
     data class Failure(val message: String) : BridgeMessage
     data class Zoom(val percent: Int) : BridgeMessage
 
+    /** A render, asked for or not, put a diagram on screen. Sent bare, as `shown`. */
+    object Shown : BridgeMessage
+
     /** The render the plugin asked for (identified by [token]) finished. */
     data class Rendered(val token: Int) : BridgeMessage
 
@@ -43,6 +46,7 @@ sealed interface BridgeMessage {
 
         /** Null for anything this plugin never sends. */
         fun parse(payload: String): BridgeMessage? {
+            if (payload == "shown") return Shown
             val kind = payload.substringBefore(':', "")
             val body = payload.substringAfter(':', "")
             return when (kind) {

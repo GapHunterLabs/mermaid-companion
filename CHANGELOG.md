@@ -23,6 +23,18 @@
   only its owner could read, and the export kept that mode. A new export
   now gets the folder's usual permissions, and a rewritten one keeps its
   own.
+- **Compare Diagram checks for JCEF before it opens**, as the preview and
+  the batch export already did, and says so in an IDE build without it.
+- **The compare dialog and the hidden page that renders exports block new
+  windows**, as the preview does.
+- **Copy as SVG checks the license when the SVG arrives**, as saving an
+  SVG already did, and not only when the toolbar button is pressed.
+
+### Changed
+
+- **The rating prompt counts diagrams shown, not render attempts.** A
+  diagram that fails to render, or the same diagram drawn again for a new
+  theme, look or layout, no longer counts toward it.
 
 ## [2026.5.0]
 

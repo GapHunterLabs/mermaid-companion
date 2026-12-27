@@ -16,6 +16,7 @@ import dev.gaphunter.mermaidcompanion.preview.DiagramLayout
 import dev.gaphunter.mermaidcompanion.preview.DiagramLook
 import dev.gaphunter.mermaidcompanion.preview.MermaidBundle
 import dev.gaphunter.mermaidcompanion.preview.MermaidJsEscaper
+import dev.gaphunter.mermaidcompanion.preview.NavigationGuard
 import dev.gaphunter.mermaidcompanion.preview.PngOptions
 import dev.gaphunter.mermaidcompanion.preview.PreviewPage
 import dev.gaphunter.mermaidcompanion.preview.PreviewTheme
@@ -24,6 +25,7 @@ import dev.gaphunter.mermaidcompanion.preview.RenderLimits
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
+import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefLoadHandlerAdapter
 import org.cef.handler.CefRequestHandlerAdapter
 import org.cef.network.CefRequest
@@ -66,6 +68,10 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
         browser.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
             override fun onBeforeBrowse(b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean): Boolean =
                 loaded.isDone // the page itself loads once; nothing after that
+        }, browser.cefBrowser)
+        browser.jbCefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
+            override fun onBeforePopup(b: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean =
+                NavigationGuard.cancelPopup(targetUrl)
         }, browser.cefBrowser)
         browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
             override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {

@@ -324,6 +324,23 @@ class PreviewProtocolTest {
                 await tick();
                 assert.strictEqual(page.shown(), 3, 'an asked-for render');
                 assert.deepStrictEqual(page.messages(), ['rendered:15']);
+                page.root.gapHunterSetTheme('dark');
+                page.pending[6].resolve(okSvg('same text, new theme'));
+                await tick();
+                assert.strictEqual(page.shown(), 3, 'the same text drawn again for a theme change');
+                page.root.gapHunterRender('graph TD\nA-->D', 16);
+                page.pending[7].resolve(okSvg('same text, asked for'));
+                await tick();
+                assert.strictEqual(page.shown(), 3, 'the same text asked for again');
+                assert.deepStrictEqual(page.messages(), ['rendered:15', 'rendered:16']);
+                page.root.gapHunterRender('graph TD\nA-->E');
+                page.pending[8].resolve(okSvg('edited'));
+                await tick();
+                assert.strictEqual(page.shown(), 4, 'an edit after that');
+                page.root.gapHunterRender('graph TD\nA-->D');
+                page.pending[9].resolve(okSvg('back'));
+                await tick();
+                assert.strictEqual(page.shown(), 5, 'going back to an earlier text');
 
                 console.log('ALL OK');
             })().catch((e) => { console.log(e && e.stack || e); process.exit(1); });
