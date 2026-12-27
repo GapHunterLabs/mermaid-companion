@@ -275,6 +275,47 @@ class PreviewScriptNegativeTest {
     )
 
     @Test
+    fun `a PNG over 40 million pixels is refused before drawing, and the same diagram at 1x is exported`() = runNode(
+        """
+        const pg = page(async () => ({ svg: '<svg data-size="5000x5000"/>' }), 'data:image/png;base64,AAAA');
+        pg.sandbox.gapHunterRender('flowchart LR\n A --> B');
+        await flush();
+        pg.sandbox.gapHunterExportPng('sync', { scale: 2 });
+        await flush();
+        assert.strictEqual(pg.images.length, 0, 'nothing is drawn at 2x (100 million pixels)');
+        assert.deepStrictEqual(pg.sent.filter((m) => m.startsWith('sync')), ['syncerror:' + p.tooLargeForPng(5000, 5000, 2)]);
+        pg.sent.length = 0;
+        pg.sandbox.gapHunterExportPng('sync', { scale: 1 });
+        await flush();
+        assert.ok(pg.sent.includes('syncpng:AAAA'), pg.sent.join());
+        assert.strictEqual(pg.images.length, 1, '25 million pixels at 1x');
+        """,
+    )
+
+    @Test
+    fun `the too-large message says why, and offers 1x only when 1x fits`() = runNode(
+        """
+        const head = "PNG export isn't possible for a diagram this large (";
+        assert.strictEqual(p.MAX_CANVAS_AREA, ${ClipboardImage.MAX_PIXELS}, 'the same limit as a copied PNG');
+        assert.strictEqual(p.tooLargeForPng(5000, 5000, 2),
+            head + '5000 x 5000 px at 2x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(7000, 7000, 1),
+            head + '7000 x 7000 px at 1x, over 40 million pixels) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(70000, 10, 1),
+            head + '70000 x 10 px at 1x, over 65535 px on a side) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(40000, 1000, 2),
+            head + '40000 x 1000 px at 2x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(40001, 1000, 2),
+            head + '40001 x 1000 px at 2x, over 40 million pixels) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(4472.4, 4472.6, 3),
+            head + '4472 x 4473 px at 3x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        // A browser with lower limits than these: no reason to give, but 1x may still fit.
+        assert.strictEqual(p.tooLargeForPng(100, 100, 2), head + '100 x 100 px at 2x) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(100, 100, 1), head + '100 x 100 px at 1x) -- export SVG instead.');
+        """,
+    )
+
+    @Test
     fun `PNG options keep only scales 1 to 3 and an explicit true for transparency`() = runNode(
         """
         for (const s of [1, 2, 3]) same(p.pngOptions({ scale: s }), { scale: s, transparent: false });

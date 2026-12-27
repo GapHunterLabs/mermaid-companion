@@ -60,6 +60,33 @@ object BatchExport {
     /** At most this many diagrams per run: a bigger selection is cut, and the summary says so. */
     const val MAX_DIAGRAMS = 2_000
 
+    /** A file over this size is left out, and the summary names it. */
+    const val MAX_FILE_BYTES = 1_000_000L
+
+    /** What a batch export does with one file it finds in the selection. */
+    enum class Pick { EXPORT, TOO_LARGE, SKIP }
+
+    /**
+     * A Mermaid or Markdown file on the local disk is exported, or left out when it's over [MAX_FILE_BYTES]. Anything
+     * else is skipped without a word: other files, a Markdown copy this export wrote, a file in an archive. [length]
+     * is read only for a file that could be exported.
+     */
+    fun pick(name: String, local: Boolean, length: () -> Long): Pick = when {
+        !(MermaidFileDetector.isMermaidFile(name) || isMarkdown(name)) || name.endsWith(".rendered.md") || !local -> Pick.SKIP
+        length() > MAX_FILE_BYTES -> Pick.TOO_LARGE
+        else -> Pick.EXPORT
+    }
+
+    /** The line of a summary that names the files left out for their size, or nothing when there are none. */
+    fun tooLargeNote(names: List<String>): String {
+        if (names.isEmpty()) return ""
+        val shown = names.take(10).joinToString(", ") { escapeHtml(it) }
+        val more = if (names.size > 10) " and ${names.size - 10} more" else ""
+        return "<br>${names.size} file(s) over 1 MB left out: $shown$more."
+    }
+
+    private fun escapeHtml(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
     fun isMarkdown(name: String): Boolean = OpenMermaidBlockInPreviewAction.isMarkdown(name)
 
     fun blockImageName(markdownName: String, index: Int, format: ExportFormat): String =

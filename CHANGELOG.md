@@ -29,6 +29,13 @@
   windows**, as the preview does.
 - **Copy as SVG checks the license when the SVG arrives**, as saving an
   SVG already did, and not only when the toolbar button is pressed.
+- **A PNG export stops at 40 million pixels**, as a copied PNG already
+  did. A larger one was drawn on a canvas of up to about 1 GB. The message
+  now says why, and suggests 1x in PNG Options when 1x would fit.
+- **The batch export no longer holds up the IDE while it looks for
+  files.** It walks the selection in the background, with a progress bar
+  that can cancel it, and its summary names the files it leaves out for
+  being over 1 MB, which it used to skip without a word.
 
 ### Changed
 
