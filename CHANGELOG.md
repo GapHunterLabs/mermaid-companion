@@ -11,6 +11,18 @@
   in now blocks every network request, so an image shape, an `<img>` in a
   label, a `url()` in the theme CSS or a `<video>` element is never fetched.
   A remote image shows as missing.
+- **Two files that export to the same file no longer overwrite each
+  other.** `flow.mmd` and `flow.mermaid` both export to `flow.svg`, and
+  `doc.md` and `doc.markdown` both to `doc-mermaid-1.svg` and
+  `doc.rendered.md`. A batch export now gives the file to the first source
+  and lists the other in its summary, and a Markdown copy only links to
+  the images of its own blocks. Export on Save writes neither file's export
+  and says which other file is in the way.
+- **Exports are readable like any other new file on Linux and macOS.**
+  Export on Save and the batch export wrote through a temporary file that
+  only its owner could read, and the export kept that mode. A new export
+  now gets the folder's usual permissions, and a rewritten one keeps its
+  own.
 
 ## [2026.5.0]
 

@@ -98,6 +98,42 @@ class BatchExportTest {
     }
 
     @Test
+    fun aCopyNeverLinksToAnImageThatAnotherSourceWrote() {
+        val plan = BatchExport.plan(
+            listOf(source("doc-mermaid-1.mmd", "flowchart TD\n file\n"), source("doc.md", "intro\n```mermaid\nflowchart TD\n block\n```\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), true),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertTrue(read("doc-mermaid-1.svg"), read("doc-mermaid-1.svg").contains("TD\n file<"))
+        // The block didn't get its image, so the copy keeps its code instead of showing the other diagram.
+        assertEquals("intro\n```mermaid\nflowchart TD\n block\n```\n", read("doc.rendered.md"))
+        assertEquals(summary.failures.toString(), 1, summary.failures.size)
+    }
+
+    @Test
+    fun theSameFileListedTwiceIsExportedOnceWithoutAReport() {
+        val plan = BatchExport.plan(
+            listOf(source("flow.mmd", "flowchart TD\n a\n"), source("flow.mmd", "flowchart TD\n a\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+
+        assertEquals(1, plan.jobs.size)
+        assertEquals(emptyList<String>(), BatchExport.run(plan, fake).failures)
+    }
+
+    @Test
+    fun namesThatDifferOnlyInCaseAreTreatedAsTheSameFile() {
+        val plan = BatchExport.plan(
+            listOf(source("Flow.mmd", "flowchart TD\n a\n"), source("flow.mermaid", "flowchart TD\n b\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+
+        assertEquals(listOf("Flow.mmd"), plan.jobs.map { it.origin })
+        assertEquals(1, plan.collisions.size)
+    }
+
+    @Test
     fun theSameNamesInDifferentFoldersDontCollide() {
         val other = tmp.newFolder("other").toPath()
         val plan = BatchExport.plan(
