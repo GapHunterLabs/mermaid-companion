@@ -32,6 +32,11 @@
 - **A PNG export stops at 40 million pixels**, as a copied PNG already
   did. A larger one was drawn on a canvas of up to about 1 GB. The message
   now says why, and suggests 1x in PNG Options when 1x would fit.
+- **An unchanged gantt chart exports the same way all day.** Its
+  "today" line was drawn at the current time, so every export differed
+  and Export on Save rewrote the file on each save. In an export the line
+  now sits at the start of the day; add `todayMarker off` to leave it
+  out.
 - **The batch export no longer holds up the IDE while it looks for
   files.** It walks the selection in the background, with a progress bar
   that can cancel it, and its summary names the files it leaves out for
@@ -289,6 +294,6 @@
 [2026.1.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/0.2.0...2026.1.0
 [0.2.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/0.1.3...0.2.0
 [0.1.3]: https://github.com/GapHunterLabs/mermaid-companion/compare/0.1.2...0.1.3
-[0.1.2]: https://github.com/GapHunterLabs/mermaid-companion/compare/0.1.1...0.1.2
-[0.1.1]: https://github.com/GapHunterLabs/mermaid-companion/compare/0.1.0...0.1.1
-[0.1.0]: https://github.com/GapHunterLabs/mermaid-companion/commits/0.1.0
+[0.1.2]: https://github.com/GapHunterLabs/mermaid-companion/commits/0.1.2
+[0.1.1]: https://github.com/GapHunterLabs/mermaid-companion/commits/0.1.2
+[0.1.0]: https://github.com/GapHunterLabs/mermaid-companion/commits/0.1.2
