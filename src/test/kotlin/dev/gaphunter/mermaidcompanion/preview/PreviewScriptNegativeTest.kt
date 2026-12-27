@@ -293,6 +293,37 @@ class PreviewScriptNegativeTest {
     )
 
     @Test
+    fun `an export page reads today as the start of the day, and every other use of the clock as it is`() = runNode(
+        """
+        const midnight = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+        const pg = page(async () => ({ svg: '<svg/>' }));
+        pg.sandbox.gapHunterRender('gantt\n  dateFormat YYYY-MM-DD\n  A :a1, 2020-01-01, 3d');
+        await flush();
+        const before = midnight();
+        pg.sandbox.gapHunterExportSvg('sync');
+        await flush();
+        const after = midnight();
+        assert.ok(pg.sent.some((m) => m.startsWith('syncsvg:')), pg.sent.join());
+        assert.strictEqual(pg.frames.length, 1, 'the export rendered in a page of its own');
+        const W = pg.frames[0].contentWindow;
+        assert.strictEqual(typeof W.Date, 'function', 'the export page has a clock of its own');
+        const today = new W.Date().getTime();
+        assert.ok(today === before || today === after, 'new Date() is the start of today: ' + today);
+        assert.ok(new W.Date() instanceof W.Date);
+        assert.strictEqual(new W.Date(2020, 0, 2).getFullYear(), 2020);
+        assert.strictEqual(new W.Date(2020, 0, 2).getDate(), 2);
+        assert.strictEqual(new W.Date(0).getTime(), 0);
+        assert.strictEqual(new W.Date('2020-01-01T00:00:00Z').getTime(), Date.UTC(2020, 0, 1));
+        assert.strictEqual(typeof W.Date(), 'string', 'Date() called as a function is still the time as text');
+        assert.ok(Math.abs(W.Date.now() - Date.now()) < 5000, 'Date.now() is the real time');
+        assert.strictEqual(W.Date.UTC(2020, 0, 1), Date.UTC(2020, 0, 1));
+        assert.strictEqual(W.Date.parse('2020-01-01T00:00:00Z'), Date.UTC(2020, 0, 1));
+        // The preview's own page keeps the real clock: only an export reads the day.
+        assert.ok(Math.abs(vm.runInContext('new Date().getTime()', pg.sandbox) - Date.now()) < 5000);
+        """,
+    )
+
+    @Test
     fun `the too-large message says why, and offers 1x only when 1x fits`() = runNode(
         """
         const head = "PNG export isn't possible for a diagram this large (";
