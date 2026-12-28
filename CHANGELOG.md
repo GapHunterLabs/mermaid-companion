@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [2026.5.1]
+
 ### Fixed
 
 - **A diagram could name a resource on the web and have the preview request
@@ -285,7 +287,8 @@
   unmatched/mismatched node-shape brackets, and `subgraph` blocks missing
   their `end`.
 
-[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...HEAD
+[2026.5.1]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...2026.5.1
 [2026.5.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...2026.5.0
 [2026.4.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.3.0...2026.4.0
 [2026.3.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.2.0...2026.3.0
