@@ -25,9 +25,9 @@ import java.security.MessageDigest
  * This plugin uniquely has TWO real signals of value sharing this one
  * counter/threshold: [MermaidSyntaxAnnotator]'s real syntax findings
  * (dedupe-keyed, the usual mechanical pattern) and
- * [MermaidPreviewFileEditor]'s successful diagram renders (no natural
- * dedupe key -- each debounced render is its own distinct "use", so
- * the no-arg overload generates an internal counter-based key). Either
+ * [MermaidPreviewFileEditor]'s diagrams shown (no natural dedupe key --
+ * each new diagram on screen is its own distinct "use", so the no-arg
+ * overload generates an internal counter-based key). Either
  * signal moves the same counter toward the same threshold; the user
  * is never asked twice for the same plugin.
  *
@@ -108,9 +108,9 @@ object ReviewPrompt {
 
     /**
      * Overload for callers with no natural dedupe key -- [MermaidPreviewFileEditor]'s
-     * successful diagram renders, where each debounced render is
-     * already its own distinct event (never called per keystroke, the
-     * caller's own Alarm-based debounce already collapses that).
+     * diagrams shown: the page reports one only when a new diagram is on
+     * screen, never for a render that failed or for the same text drawn
+     * again, and the editor's debounce already collapses keystrokes.
      * Generates an internal counter-based key so this still shares the
      * same [seen] set and threshold as the annotator's real findings.
      */

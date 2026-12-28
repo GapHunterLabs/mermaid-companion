@@ -402,6 +402,7 @@
     var projectTheme = null; // the project's theme (Pro), or null
     var marks = {};          // Compare Diagram: { node name: 'added' | 'removed' | 'changed' }
     var lastText = null;
+    var lastShownText = null;
     var lastGoodText = null; // the text of the last render that succeeded: what an export exports
     var renderSeq = 0;
     var hasFitted = false;
@@ -614,6 +615,12 @@
                 root.gapHunterFit();
             } else {
                 apply();
+            }
+            // A new diagram is on screen: the plugin counts these. Never a render that failed or was replaced, and
+            // never the same text drawn again (a theme, look or layout change, or an export of an unchanged file).
+            if (text !== lastShownText) {
+                lastShownText = text;
+                send('shown');
             }
             if (tag) {
                 send('rendered:' + tag);

@@ -50,7 +50,7 @@ class CompareDiagramWithFileAction : DumbAwareAction() {
         selectedPair(e)?.let { (older, newer) ->
             val before = textOf(older) ?: return
             val after = textOf(newer) ?: return
-            return CompareDiagramDialog(project, before, after, older.name, newer.name).show()
+            return CompareDiagramDialog.open(project, before, after, older.name, newer.name)
         }
         val file = mermaidFile(e) ?: return
         val descriptor = FileChooserDescriptorFactory.createSingleFileDescriptor()
@@ -60,6 +60,6 @@ class CompareDiagramWithFileAction : DumbAwareAction() {
         if (other == file) return notify(project, "Choose a different file to compare with.")
         val before = textOf(other) ?: return
         val after = textOf(file) ?: return
-        CompareDiagramDialog(project, before, after, other.name, file.name).show()
+        CompareDiagramDialog.open(project, before, after, other.name, file.name)
     }
 }

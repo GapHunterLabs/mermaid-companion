@@ -120,8 +120,10 @@ class PreviewProtocolTest {
                 vm.runInContext(code, sandbox);
                 return {
                     root: sandbox, els, pending, configs, strays, frames,
-                    // Everything the page told the plugin except the constant zoom chatter.
-                    messages() { return sent.filter((m) => m.indexOf('zoom:') !== 0); },
+                    // Everything the page told the plugin except the constant zoom chatter and "shown".
+                    messages() { return sent.filter((m) => m.indexOf('zoom:') !== 0 && m !== 'shown'); },
+                    // How many times a render put a diagram on screen.
+                    shown() { return sent.filter((m) => m === 'shown').length; },
                     clear() { sent.length = 0; }
                 };
             }
@@ -293,6 +295,52 @@ class PreviewProtocolTest {
                 page.frames[1].pending[0].resolve({ svg: '<svg><text>Maximum text size in diagram exceeded</text></svg>' });
                 await tick();
                 assert.deepStrictEqual(page.messages(), ['syncerror:SVG export failed: the diagram is longer than the 50000 characters mermaid.js renders.']);
+
+                // 14. A render that puts a diagram on screen says "shown" once, asked-for or not. One that fails,
+                //     is replaced before it finishes, or gets mermaid's too-large stand-in says nothing of the kind.
+                page = loadPage();
+                page.root.gapHunterRender('graph TD\nA-->B');
+                page.pending[0].resolve(okSvg('ordinary'));
+                await tick();
+                assert.strictEqual(page.shown(), 1, 'an ordinary render that shows a diagram');
+                page.root.gapHunterRender('graph TD\nA--');
+                page.pending[1].reject(new Error('Parse error'));
+                await tick();
+                assert.strictEqual(page.shown(), 1, 'a render that fails');
+                page.root.gapHunterRender('old');
+                page.root.gapHunterRender('new');
+                page.pending[2].resolve(okSvg('stale'));
+                await tick();
+                assert.strictEqual(page.shown(), 1, 'a render replaced before it finished');
+                page.pending[3].resolve(okSvg('replacement'));
+                await tick();
+                assert.strictEqual(page.shown(), 2, 'the render that replaced it');
+                page.root.gapHunterRender('graph TD\nA-->Big');
+                page.pending[4].resolve({ svg: '<svg><text>Maximum text size in diagram exceeded</text></svg>' });
+                await tick();
+                assert.strictEqual(page.shown(), 2, 'the too-large stand-in');
+                page.root.gapHunterRender('graph TD\nA-->D', 15);
+                page.pending[5].resolve(okSvg('asked'));
+                await tick();
+                assert.strictEqual(page.shown(), 3, 'an asked-for render');
+                assert.deepStrictEqual(page.messages(), ['rendered:15']);
+                page.root.gapHunterSetTheme('dark');
+                page.pending[6].resolve(okSvg('same text, new theme'));
+                await tick();
+                assert.strictEqual(page.shown(), 3, 'the same text drawn again for a theme change');
+                page.root.gapHunterRender('graph TD\nA-->D', 16);
+                page.pending[7].resolve(okSvg('same text, asked for'));
+                await tick();
+                assert.strictEqual(page.shown(), 3, 'the same text asked for again');
+                assert.deepStrictEqual(page.messages(), ['rendered:15', 'rendered:16']);
+                page.root.gapHunterRender('graph TD\nA-->E');
+                page.pending[8].resolve(okSvg('edited'));
+                await tick();
+                assert.strictEqual(page.shown(), 4, 'an edit after that');
+                page.root.gapHunterRender('graph TD\nA-->D');
+                page.pending[9].resolve(okSvg('back'));
+                await tick();
+                assert.strictEqual(page.shown(), 5, 'going back to an earlier text');
 
                 console.log('ALL OK');
             })().catch((e) => { console.log(e && e.stack || e); process.exit(1); });

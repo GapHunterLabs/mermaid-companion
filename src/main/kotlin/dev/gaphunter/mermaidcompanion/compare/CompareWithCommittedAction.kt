@@ -34,6 +34,6 @@ class CompareDiagramWithCommittedAction : DumbAwareAction() {
             return notify(project, "The committed version of ${file.name} can't be read.")
         } ?: return notify(project, "The committed version of ${file.name} can't be read.")
         val after = textOf(file) ?: return
-        CompareDiagramDialog(project, before, after, "${file.name} (last commit)", "${file.name} (now)").show()
+        CompareDiagramDialog.open(project, before, after, "${file.name} (last commit)", "${file.name} (now)")
     }
 }
