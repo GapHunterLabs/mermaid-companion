@@ -9,6 +9,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
@@ -20,7 +21,6 @@ import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.VirtualFileVisitor
 import com.intellij.ui.components.JBCheckBox
-import dev.gaphunter.mermaidcompanion.detection.MermaidFileDetector
 import dev.gaphunter.mermaidcompanion.licensing.CheckLicense
 import dev.gaphunter.mermaidcompanion.licensing.ProGate
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
@@ -58,14 +58,34 @@ class BatchExportAction : DumbAwareAction() {
         if (!dialog.showAndGet()) return
         val options = dialog.options()
         FileDocumentManager.getInstance().saveAllDocuments()
-        val sources = ReadAction.compute<List<BatchExport.Source>, RuntimeException> { collect(project, selection) }
-        if (sources.isEmpty()) {
-            notify(project, "No Mermaid files or Markdown files with ```mermaid blocks in the selection.", NotificationType.INFORMATION)
+        // Walking folders and loading documents takes a while in a big selection: off the UI thread, in a read action
+        // that steps aside for a write (typing, say) and starts again, and that the progress bar can cancel.
+        object : Task.Backgroundable(project, "Finding Mermaid diagrams", true) {
+            private var found: Collected? = null
+
+            override fun run(indicator: ProgressIndicator) {
+                found = ReadAction.nonBlocking<Collected> { collect(project, selection) }
+                    .wrapProgress(indicator)
+                    .expireWith(project)
+                    .executeSynchronously()
+            }
+
+            override fun onSuccess() {
+                found?.let { export(project, it, options) }
+            }
+        }.queue()
+    }
+
+    /** Runs on the UI thread once the files are found: plans the export, then renders it in the background. */
+    private fun export(project: Project, found: Collected, options: BatchExport.Options) {
+        val leftOut = BatchExport.tooLargeNote(found.tooLarge)
+        if (found.sources.isEmpty()) {
+            notify(project, "No Mermaid files or Markdown files with ```mermaid blocks in the selection.$leftOut", NotificationType.INFORMATION)
             return
         }
-        val plan = BatchExport.plan(sources, options)
+        val plan = BatchExport.plan(found.sources, options)
         if (plan.jobs.isEmpty()) {
-            notify(project, "No diagrams to export in the selection.", NotificationType.INFORMATION)
+            notify(project, "No diagrams to export in the selection.$leftOut", NotificationType.INFORMATION)
             return
         }
         val renderer = startRenderer(project) { DiagramRenderer(project, project) } ?: return
@@ -87,7 +107,8 @@ class BatchExportAction : DumbAwareAction() {
                 com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java).info(
                     "Mermaid Companion: batch export: ${summary.written} written, ${summary.unchanged} unchanged, ${summary.failures.size} failed",
                 )
-                notify(project, message(summary, indicator.isCanceled), if (summary.failures.isEmpty()) NotificationType.INFORMATION else NotificationType.WARNING)
+                val type = if (summary.failures.isEmpty() && found.tooLarge.isEmpty()) NotificationType.INFORMATION else NotificationType.WARNING
+                notify(project, message(summary, indicator.isCanceled) + leftOut, type)
             }
 
             override fun onFinished() {
@@ -107,25 +128,33 @@ class BatchExportAction : DumbAwareAction() {
     private fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+    /** The files a batch export found: those it exports, and the names of those it left out for their size. */
+    private class Collected(val sources: List<BatchExport.Source>, val tooLarge: List<String>)
+
     /** Mermaid and Markdown files in the selection, folders walked; excluded and ignored folders are skipped. */
-    private fun collect(project: Project, selection: List<VirtualFile>): List<BatchExport.Source> {
+    private fun collect(project: Project, selection: List<VirtualFile>): Collected {
         val index = ProjectFileIndex.getInstance(project)
         val out = LinkedHashMap<String, BatchExport.Source>()
+        val tooLarge = LinkedHashMap<String, String>()
         for (root in selection) {
             VfsUtilCore.visitChildrenRecursively(root, object : VirtualFileVisitor<Unit>() {
                 override fun visitFile(file: VirtualFile): Boolean {
+                    ProgressManager.checkCanceled()
                     if (file.isDirectory) return file == root || !(index.isExcluded(file) || index.isUnderIgnored(file))
-                    val wanted = MermaidFileDetector.isMermaidFile(file.name) || BatchExport.isMarkdown(file.name)
-                    if (wanted && file.isInLocalFileSystem && file.length <= MAX_FILE_BYTES && !file.name.endsWith(".rendered.md")) {
-                        val text = FileDocumentManager.getInstance().getDocument(file)?.text ?: return true
-                        val dir = file.parent?.toNioPath() ?: return true
-                        out.putIfAbsent(file.path, BatchExport.Source(dir, file.name, text))
+                    when (BatchExport.pick(file.name, file.isInLocalFileSystem) { file.length }) {
+                        BatchExport.Pick.SKIP -> Unit
+                        BatchExport.Pick.TOO_LARGE -> tooLarge.putIfAbsent(file.path, file.name)
+                        BatchExport.Pick.EXPORT -> {
+                            val text = FileDocumentManager.getInstance().getDocument(file)?.text ?: return true
+                            val dir = file.parent?.toNioPath() ?: return true
+                            out.putIfAbsent(file.path, BatchExport.Source(dir, file.name, text))
+                        }
                     }
                     return true
                 }
             })
         }
-        return out.values.toList()
+        return Collected(out.values.toList(), tooLarge.values.toList())
     }
 
     private class OptionsDialog(project: Project) : DialogWrapper(project) {
@@ -167,8 +196,6 @@ class BatchExportAction : DumbAwareAction() {
     }
 
     companion object {
-        const val MAX_FILE_BYTES = 1_000_000L
-
         const val CANT_CREATE = "Diagrams can't be exported: the hidden preview couldn't be created."
 
         /** The hidden renderer, or null after logging and telling the user why it couldn't be built (never a silent stop). */

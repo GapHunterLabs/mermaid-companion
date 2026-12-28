@@ -171,10 +171,15 @@ class PreviewScriptNegativeTest {
     )
 
     @Test
-    fun `the canvas size check sits exactly on Chromium's limits`() = runNode(
+    fun `the canvas size check sits exactly on Chromium's side limit and the 40 million pixel limit`() = runNode(
         """
         assert.ok(p.canvasFits(65535, 1)); assert.ok(!p.canvasFits(65536, 1)); assert.ok(!p.canvasFits(1, 65536));
-        assert.ok(p.canvasFits(16384, 16384)); assert.ok(!p.canvasFits(16385, 16384));
+        assert.ok(p.canvasFits(40000, 1000), 'exactly 40 million pixels');
+        assert.ok(!p.canvasFits(40001, 1000), 'one column more');
+        assert.ok(!p.canvasFits(1000, 40001), 'one row more');
+        assert.ok(p.canvasFits(6324, 6324)); assert.ok(!p.canvasFits(6325, 6325));
+        assert.ok(p.canvasFits(65535, 610)); assert.ok(!p.canvasFits(65535, 611));
+        assert.ok(!p.canvasFits(16384, 16384), 'Chromium draws this, about 1 GB, but an export never asks it to');
         for (const bad of [0, -1, NaN, Infinity]) { assert.ok(!p.canvasFits(bad, 10)); assert.ok(!p.canvasFits(10, bad)); }
         """,
     )
@@ -266,6 +271,47 @@ class PreviewScriptNegativeTest {
         await flush();
         assert.ok(pg.sent.includes('syncpng:AAAA'), pg.sent.join());
         assert.strictEqual(pg.images.length, 1);
+        """,
+    )
+
+    @Test
+    fun `a PNG over 40 million pixels is refused before drawing, and the same diagram at 1x is exported`() = runNode(
+        """
+        const pg = page(async () => ({ svg: '<svg data-size="5000x5000"/>' }), 'data:image/png;base64,AAAA');
+        pg.sandbox.gapHunterRender('flowchart LR\n A --> B');
+        await flush();
+        pg.sandbox.gapHunterExportPng('sync', { scale: 2 });
+        await flush();
+        assert.strictEqual(pg.images.length, 0, 'nothing is drawn at 2x (100 million pixels)');
+        assert.deepStrictEqual(pg.sent.filter((m) => m.startsWith('sync')), ['syncerror:' + p.tooLargeForPng(5000, 5000, 2)]);
+        pg.sent.length = 0;
+        pg.sandbox.gapHunterExportPng('sync', { scale: 1 });
+        await flush();
+        assert.ok(pg.sent.includes('syncpng:AAAA'), pg.sent.join());
+        assert.strictEqual(pg.images.length, 1, '25 million pixels at 1x');
+        """,
+    )
+
+    @Test
+    fun `the too-large message says why, and offers 1x only when 1x fits`() = runNode(
+        """
+        const head = "PNG export isn't possible for a diagram this large (";
+        assert.strictEqual(p.MAX_CANVAS_AREA, ${ClipboardImage.MAX_PIXELS}, 'the same limit as a copied PNG');
+        assert.strictEqual(p.tooLargeForPng(5000, 5000, 2),
+            head + '5000 x 5000 px at 2x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(7000, 7000, 1),
+            head + '7000 x 7000 px at 1x, over 40 million pixels) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(70000, 10, 1),
+            head + '70000 x 10 px at 1x, over 65535 px on a side) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(40000, 1000, 2),
+            head + '40000 x 1000 px at 2x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(40001, 1000, 2),
+            head + '40001 x 1000 px at 2x, over 40 million pixels) -- export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(4472.4, 4472.6, 3),
+            head + '4472 x 4473 px at 3x, over 40 million pixels) -- choose 1x in PNG Options, or export SVG instead.');
+        // A browser with lower limits than these: no reason to give, but 1x may still fit.
+        assert.strictEqual(p.tooLargeForPng(100, 100, 2), head + '100 x 100 px at 2x) -- choose 1x in PNG Options, or export SVG instead.');
+        assert.strictEqual(p.tooLargeForPng(100, 100, 1), head + '100 x 100 px at 1x) -- export SVG instead.');
         """,
     )
 

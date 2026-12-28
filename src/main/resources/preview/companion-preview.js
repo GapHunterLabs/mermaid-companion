@@ -95,12 +95,14 @@
     }
 
     /*
-     * Chromium refuses a canvas past these sizes (toDataURL then returns "data:,"), after
-     * spending up to a minute drawing it. Checked before drawing; the empty answer is caught
-     * too, for a browser with lower limits.
+     * Chromium refuses a canvas wider or taller than MAX_CANVAS_SIDE (toDataURL then returns
+     * "data:,") after spending up to a minute drawing it. Its area limit, 268435456 pixels, is
+     * about 1 GB in RGBA, so an export stops well before it, at the 40 million pixels (about
+     * 160 MB) a copied PNG is limited to as well. Checked before drawing; the empty answer is
+     * caught too, for a browser with lower limits.
      */
     var MAX_CANVAS_SIDE = 65535;
-    var MAX_CANVAS_AREA = 268435456;
+    var MAX_CANVAS_AREA = 40000000;
 
     function canvasFits(width, height) {
         return finite(width, height) && width > 0 && height > 0 &&
@@ -376,6 +378,7 @@
         MIN_SCALE: MIN_SCALE, MAX_SCALE: MAX_SCALE, FIT_MAX_SCALE: FIT_MAX_SCALE,
         zoomAt: zoomAt, panBy: panBy, fit: fit, actualSize: actualSize, wheelFactor: wheelFactor,
         isTooLargeStandIn: isTooLargeStandIn, canvasFits: canvasFits, pngOptions: pngOptions, exportPrefix: exportPrefix,
+        tooLargeForPng: tooLargeForPng, MAX_CANVAS_AREA: MAX_CANVAS_AREA,
         clickTarget: clickTarget, isClick: isClick,
         themeConfig: themeConfig, themeBackground: themeBackground, themeIds: themeIds, THEME_PRESETS: THEME_PRESETS,
         lookConfig: lookConfig, LOOKS: LOOKS, layoutConfig: layoutConfig, LAYOUTS: LAYOUTS,
@@ -466,9 +469,20 @@
         }
     }
 
+    /* Why a PNG can't be made at this size, and the smaller scale that would fit, if there is one. */
     function tooLargeForPng(w, h, scale) {
+        var cw = Math.ceil(w * scale);
+        var ch = Math.ceil(h * scale);
+        var why = '';
+        if (cw * ch > MAX_CANVAS_AREA) {
+            why = ', over ' + (MAX_CANVAS_AREA / 1000000) + ' million pixels';
+        } else if (cw > MAX_CANVAS_SIDE || ch > MAX_CANVAS_SIDE) {
+            why = ', over ' + MAX_CANVAS_SIDE + ' px on a side';
+        }
+        var smaller = scale > 1 && canvasFits(Math.ceil(w), Math.ceil(h));
         return 'PNG export isn\'t possible for a diagram this large (' + Math.round(w) + ' x ' + Math.round(h) +
-            ' px at ' + scale + 'x) -- export SVG instead.';
+            ' px at ' + scale + 'x' + why + ') -- ' +
+            (smaller ? 'choose 1x in PNG Options, or export SVG instead.' : 'export SVG instead.');
     }
 
     function setError(message) {
