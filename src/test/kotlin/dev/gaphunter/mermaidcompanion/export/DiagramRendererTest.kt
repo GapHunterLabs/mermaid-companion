@@ -74,6 +74,21 @@ class DiagramRendererTest : BasePlatformTestCase() {
         assertTrue(System.nanoTime() - started < TimeUnit.SECONDS.toNanos(5))
     }
 
+    /** An export draws a gantt chart's today line at the start of the day, so the same chart gives the same SVG. */
+    fun testAnUnchangedGanttChartExportsTheSameSvgTwice() {
+        val r = renderer()
+        assertTrue(r.awaitReady(60))
+        val gantt = "gantt\n  dateFormat YYYY-MM-DD\n  section Release\n  Plan :a1, 2020-01-01, 3d\n  Build :after a1, 5d\n"
+        val first = r.svg(gantt)
+        Thread.sleep(1_100) // the line sat on a continuous time scale: a second later it moved
+        val second = r.svg(gantt)
+        assertTrue(first.toString(), first is ExportResult.Svg)
+        assertTrue(second.toString(), second is ExportResult.Svg)
+        val markup = (first as ExportResult.Svg).markup
+        assertTrue("the today line is still drawn", markup.contains("class=\"today\""))
+        assertEquals(markup, (second as ExportResult.Svg).markup)
+    }
+
     /** What the walkthrough checks on camera: a folder with a Markdown file and a diagram, exported with copies. */
     fun testBatchExportWithTheRealRendererWritesImagesAndTheCopy() {
         val r = renderer()

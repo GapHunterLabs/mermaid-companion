@@ -538,6 +538,34 @@
      */
     var EXPORT_ID = 'mermaid-diagram'; // the same id SvgNormalizer.kt writes
 
+    /*
+     * A Date whose `new Date()` is the start of today, local time. Everything else is the real clock: a date built
+     * from arguments, Date() called as a function, Date.now, Date.parse and Date.UTC.
+     */
+    function dayClock(RealDate) {
+        var start = new RealDate();
+        start.setHours(0, 0, 0, 0);
+        var today = start.getTime();
+        function DayDate() {
+            if (!(this instanceof DayDate)) {
+                return RealDate();
+            }
+            if (arguments.length === 0) {
+                return new RealDate(today);
+            }
+            var args = [null];
+            for (var i = 0; i < arguments.length; i++) {
+                args.push(arguments[i]);
+            }
+            return new (Function.prototype.bind.apply(RealDate, args))();
+        }
+        DayDate.prototype = RealDate.prototype;
+        DayDate.now = RealDate.now;
+        DayDate.parse = RealDate.parse;
+        DayDate.UTC = RealDate.UTC;
+        return DayDate;
+    }
+
     function freshMermaid() {
         var lib = document.getElementById('mermaid-lib');
         if (!lib || !lib.textContent) {
@@ -560,6 +588,10 @@
             dispose();
             return Promise.reject(new Error('could not open a separate page to render the export'));
         }
+        // A gantt chart draws a line at `new Date()`, on a continuous time scale, so the same chart exported twice
+        // gave two SVGs and Export on Save rewrote an unchanged file on every save. Here today is the start of the
+        // day: the line still marks today, and an unchanged chart exports the same until midnight.
+        win.Date = dayClock(win.Date || Date);
         var script = doc.createElement('script');
         script.text = lib.textContent;
         (doc.head || doc.documentElement || doc.body).appendChild(script);

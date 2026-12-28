@@ -15,11 +15,11 @@ error report that you choose to send from the IDE (see "Error reports").
 
 ## What it keeps on your machine
 
-To decide when to show its one-time rating prompt, the plugin keeps two values
-in the IDE's own settings on your computer: whether you have answered the
-prompt, and a list of up to 500 findings it has already counted. Each entry
-in that list is a one-way fingerprint that cannot be turned back into a file
-path. Versions before 2026.2.0 kept the file path and line of each finding
+To decide when to show its one-time rating prompt, the plugin keeps three
+values in the IDE's own settings on your computer: whether you have answered
+the prompt, how many new diagrams the preview has shown, and a list of up to
+500 findings and shown diagrams it has already counted. Each entry in that
+list is a one-way fingerprint that cannot be turned back into a file path. Versions before 2026.2.0 kept the file path and line of each finding
 instead. Versions 2026.2.0 to 2026.4.0 said they deleted that older list, but
 the call they used doesn't remove a list, so it stayed in the IDE's settings
 on your computer. Since 2026.5.0 the plugin really deletes it the first time

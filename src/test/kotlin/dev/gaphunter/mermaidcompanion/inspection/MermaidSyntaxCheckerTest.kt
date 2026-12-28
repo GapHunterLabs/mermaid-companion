@@ -5,8 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The fixtures that matter most here reproduce the exact competitor bugs
- * cited in README.md: non-ASCII subgraph identifiers
+ * The fixtures that matter most here reproduce false errors users have
+ * reported against Mermaid checkers: non-ASCII subgraph identifiers
  * and node labels wrongly flagged as errors. Each "no false positive"
  * test below is the direct regression test for one specific quoted
  * complaint.
