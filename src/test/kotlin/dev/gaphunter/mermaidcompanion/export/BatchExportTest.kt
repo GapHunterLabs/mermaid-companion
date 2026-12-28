@@ -58,6 +58,96 @@ class BatchExportTest {
     }
 
     @Test
+    fun twoMermaidFilesWithTheSameBaseNameNeverOverwriteEachOther() {
+        val plan = BatchExport.plan(
+            listOf(source("flow.mmd", "flowchart TD\n first\n"), source("flow.mermaid", "flowchart TD\n second\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertEquals(1, summary.written)
+        assertEquals("<svg id=\"mermaid-diagram\"><text>flowchart TD\n first</text></svg>", read("flow.svg"))
+        val failure = summary.failures.single()
+        assertTrue(failure, failure.contains("flow.mermaid") && failure.contains("flow.svg") && failure.contains("flow.mmd"))
+    }
+
+    @Test
+    fun twoMarkdownFilesWithTheSameBaseNameKeepTheirImagesAndCopiesApart() {
+        val plan = BatchExport.plan(
+            listOf(source("doc.md", "# First\n\n```mermaid\nflowchart TD\n one\n```\n"), source("doc.markdown", "# Second\n\n```mermaid\nflowchart TD\n two\n```\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), true),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertTrue(read("doc-mermaid-1.svg"), read("doc-mermaid-1.svg").contains("TD\n one<"))
+        assertEquals("# First\n\n![Mermaid diagram 1](doc-mermaid-1.svg)\n", read("doc.rendered.md"))
+        assertEquals(summary.failures.toString(), 2, summary.failures.count { it.contains("doc.markdown") })
+    }
+
+    @Test
+    fun aMermaidFileNamedLikeABlockImageDoesntOverwriteIt() {
+        val plan = BatchExport.plan(
+            listOf(source("doc.md", "```mermaid\nflowchart TD\n block\n```\n"), source("doc-mermaid-1.mmd", "flowchart TD\n file\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertTrue(read("doc-mermaid-1.svg"), read("doc-mermaid-1.svg").contains("TD\n block<"))
+        val failure = summary.failures.single()
+        assertTrue(failure, failure.contains("doc-mermaid-1.mmd") && failure.contains("doc-mermaid-1.svg"))
+    }
+
+    @Test
+    fun aCopyNeverLinksToAnImageThatAnotherSourceWrote() {
+        val plan = BatchExport.plan(
+            listOf(source("doc-mermaid-1.mmd", "flowchart TD\n file\n"), source("doc.md", "intro\n```mermaid\nflowchart TD\n block\n```\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), true),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertTrue(read("doc-mermaid-1.svg"), read("doc-mermaid-1.svg").contains("TD\n file<"))
+        // The block didn't get its image, so the copy keeps its code instead of showing the other diagram.
+        assertEquals("intro\n```mermaid\nflowchart TD\n block\n```\n", read("doc.rendered.md"))
+        assertEquals(summary.failures.toString(), 1, summary.failures.size)
+    }
+
+    @Test
+    fun theSameFileListedTwiceIsExportedOnceWithoutAReport() {
+        val plan = BatchExport.plan(
+            listOf(source("flow.mmd", "flowchart TD\n a\n"), source("flow.mmd", "flowchart TD\n a\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+
+        assertEquals(1, plan.jobs.size)
+        assertEquals(emptyList<String>(), BatchExport.run(plan, fake).failures)
+    }
+
+    @Test
+    fun namesThatDifferOnlyInCaseAreTreatedAsTheSameFile() {
+        val plan = BatchExport.plan(
+            listOf(source("Flow.mmd", "flowchart TD\n a\n"), source("flow.mermaid", "flowchart TD\n b\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG), false),
+        )
+
+        assertEquals(listOf("Flow.mmd"), plan.jobs.map { it.origin })
+        assertEquals(1, plan.collisions.size)
+    }
+
+    @Test
+    fun theSameNamesInDifferentFoldersDontCollide() {
+        val other = tmp.newFolder("other").toPath()
+        val plan = BatchExport.plan(
+            listOf(source("flow.mmd", "flowchart TD\n here\n"), BatchExport.Source(other, "flow.mmd", "flowchart TD\n there\n")),
+            BatchExport.Options(setOf(ExportFormat.SVG, ExportFormat.PNG), false),
+        )
+        val summary = BatchExport.run(plan, fake)
+
+        assertEquals(4, summary.written)
+        assertEquals(emptyList<String>(), summary.failures)
+        assertTrue(Files.readString(other.resolve("flow.svg")).contains("TD\n there<"))
+    }
+
+    @Test
     fun aFailedDiagramLeavesItsPreviousExportAndIsReported() {
         Files.writeString(dir().resolve("broken.svg"), "<svg>old</svg>")
         val plan = BatchExport.plan(listOf(source("broken.mmd", "flowchart TD\n fail[\n"), source("ok.mmd", "pie\n")), BatchExport.Options(setOf(ExportFormat.SVG), false))

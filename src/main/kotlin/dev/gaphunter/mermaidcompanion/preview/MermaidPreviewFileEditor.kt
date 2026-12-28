@@ -332,7 +332,12 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
             val result = if (target == null) {
                 WriteResult.Failed("This file isn't on the local disk, so its exports can't be written next to it.")
             } else {
-                SyncWriter.write(target, bytes)
+                val other = SyncWriter.conflictingSource(target, file.name, format)
+                if (other != null) {
+                    WriteResult.Failed("$other exports to ${target.fileName} too. Rename one of the two to keep Export on Save writing it.")
+                } else {
+                    SyncWriter.write(target, bytes)
+                }
             }
             ApplicationManager.getApplication().invokeLater {
                 if (project.isDisposed) return@invokeLater

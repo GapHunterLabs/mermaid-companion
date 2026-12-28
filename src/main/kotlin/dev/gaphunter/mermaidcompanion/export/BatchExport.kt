@@ -8,6 +8,7 @@ import dev.gaphunter.mermaidcompanion.sync.SvgNormalizer
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
 import dev.gaphunter.mermaidcompanion.sync.WriteResult
 import java.nio.file.Path
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -31,7 +32,8 @@ fun interface DiagramExporter {
  * as `<file>-mermaid-<n>.svg`, numbered in order. With [Options.markdownCopies] each Markdown file also gets a
  * `<file>.rendered.md` copy whose blocks are replaced by their images, for places that don't draw Mermaid. A file is
  * rewritten only when its bytes change, a diagram that fails to render leaves its previous export alone, and the
- * Markdown source is never written.
+ * Markdown source is never written. Two sources that export to the same file (`flow.mmd` and `flow.mermaid`) never
+ * overwrite each other: the first one keeps it, and the summary names the other.
  */
 object BatchExport {
 
@@ -42,8 +44,18 @@ object BatchExport {
     /** One diagram to export: its text, where it came from (for messages) and the file each format goes to. */
     data class Job(val text: String, val origin: String, val targets: Map<ExportFormat, Path>)
 
-    /** [cut]: diagrams left out because the selection had more than [MAX_DIAGRAMS]. */
-    data class Plan(val jobs: List<Job>, val markdownCopies: Map<Path, (Map<Int, String>) -> String>, val cut: Int = 0)
+    /**
+     * [cut]: diagrams left out because the selection had more than [MAX_DIAGRAMS]. [collisions]: one line for each
+     * file a source didn't get because an earlier source exports there too. [copyImages]: for each Markdown copy,
+     * the images of its own blocks, the only ones it may link to.
+     */
+    data class Plan(
+        val jobs: List<Job>,
+        val markdownCopies: Map<Path, (Map<Int, String>) -> String>,
+        val cut: Int = 0,
+        val collisions: List<String> = emptyList(),
+        val copyImages: Map<Path, Set<Path>> = emptyMap(),
+    )
 
     /** At most this many diagrams per run: a bigger selection is cut, and the summary says so. */
     const val MAX_DIAGRAMS = 2_000
@@ -59,10 +71,24 @@ object BatchExport {
         require(options.formats.isNotEmpty() || options.markdownCopies) { "Choose SVG, PNG or Markdown copies" }
         val jobs = ArrayList<Job>()
         val copies = LinkedHashMap<Path, (Map<Int, String>) -> String>()
+        val copyImages = HashMap<Path, Set<Path>>()
+        val collisions = ArrayList<String>()
+        val seen = HashSet<Path>()
+        // Two sources that export to one file would overwrite each other: the first keeps it, the next is reported.
+        // Compared without regard to case, since the file systems of Windows and macOS ignore it.
+        val owners = HashMap<String, String>()
+        fun claim(target: Path, origin: String, what: String): Boolean {
+            val owner = owners.putIfAbsent(target.toString().lowercase(Locale.ROOT), origin) ?: return true
+            collisions += "$origin $what: not written, ${target.fileName} already comes from $owner"
+            return false
+        }
         for (source in sources) {
+            // The same file listed twice is one source.
+            if (!seen.add(source.dir.resolve(source.name).normalize())) continue
             when {
                 MermaidFileDetector.isMermaidFile(source.name) -> {
-                    val targets = options.formats.mapNotNull { f -> SyncWriter.targetFor(source.dir, source.name, f)?.let { f to it } }.toMap()
+                    val targets = options.formats.mapNotNull { f -> SyncWriter.targetFor(source.dir, source.name, f)?.let { f to it } }
+                        .filter { (f, target) -> claim(target, source.name, f.label) }.toMap()
                     if (targets.isNotEmpty()) jobs += Job(source.text, source.name, targets)
                 }
                 // A copy this export wrote is output, not a source: exporting it again would nest copies.
@@ -73,19 +99,23 @@ object BatchExport {
                     // Markdown copies link to SVG when it is exported (sharp at any size), PNG otherwise.
                     val imageFormat = if (ExportFormat.SVG in options.formats || options.formats.isEmpty()) ExportFormat.SVG else ExportFormat.PNG
                     val formats = if (options.markdownCopies) options.formats + imageFormat else options.formats
+                    val own = HashSet<Path>()
                     for (block in blocks) {
+                        val origin = "${source.name} (line ${block.line})"
                         val targets = formats.associateWith { source.dir.resolve(blockImageName(source.name, block.index, it)) }
-                        jobs += Job(block.text, "${source.name} (line ${block.line})", targets)
+                            .filter { (f, target) -> claim(target, origin, f.label) }
+                        own += targets.values
+                        if (targets.isNotEmpty()) jobs += Job(block.text, origin, targets)
                     }
-                    if (options.markdownCopies) {
-                        copies[source.dir.resolve(renderedMarkdownName(source.name))] = { images ->
-                            withImages(source.text, blocks, images)
-                        }
+                    val copyPath = source.dir.resolve(renderedMarkdownName(source.name))
+                    if (options.markdownCopies && claim(copyPath, source.name, "copy")) {
+                        copies[copyPath] = { images -> withImages(source.text, blocks, images) }
+                        copyImages[copyPath] = own
                     }
                 }
             }
         }
-        return Plan(jobs.take(MAX_DIAGRAMS), copies, (jobs.size - MAX_DIAGRAMS).coerceAtLeast(0))
+        return Plan(jobs.take(MAX_DIAGRAMS), copies, (jobs.size - MAX_DIAGRAMS).coerceAtLeast(0), collisions, copyImages)
     }
 
     /**
@@ -132,7 +162,7 @@ object BatchExport {
     fun run(plan: Plan, exporter: DiagramExporter, timeoutSeconds: Long = 60, isCanceled: () -> Boolean = { false }, progress: (Int) -> Unit = {}): Summary {
         var written = 0
         var unchanged = 0
-        val failures = ArrayList<String>()
+        val failures = ArrayList(plan.collisions)
         val exported = HashMap<Path, Boolean>()
         for ((i, job) in plan.jobs.withIndex()) {
             if (isCanceled()) break
@@ -174,8 +204,10 @@ object BatchExport {
                 val dir = copyPath.parent
                 val images = HashMap<Int, String>()
                 val base = copyPath.fileName.toString().removeSuffix(".rendered.md")
+                val own = plan.copyImages[copyPath]
                 for ((path, ok) in exported) {
-                    if (!ok || path.parent != dir) continue
+                    // An image with a block's name that another source wrote isn't that block's image.
+                    if (!ok || path.parent != dir || (own != null && path !in own)) continue
                     val name = path.fileName.toString()
                     val match = Regex("^" + Regex.escape(base) + "-mermaid-(\\d+)\\.(svg|png)$").matchEntire(name) ?: continue
                     val index = match.groupValues[1].toInt()
