@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A diagram could name a resource on the web and have the preview request
+  it.** The page that the preview, the exports and the compare dialog render
+  in now blocks every network request, so an image shape, an `<img>` in a
+  label, a `url()` in the theme CSS or a `<video>` element is never fetched.
+  A remote image shows as missing.
+
 ## [2026.5.0]
 
 ### Added
