@@ -52,6 +52,14 @@
   project's account: export it once by hand, and it is kept up to date
   from then on.
 
+### Fixed
+
+- **The error bar names the right line.** In a diagram with comments,
+  directives or a front matter, the preview named a line above the one
+  that fails, because mermaid.js counts the lines after taking those out.
+  The same goes for the messages of an export that fails, which in a
+  Markdown file count from the start of the block.
+
 ## [2026.5.2]
 
 ### Fixed

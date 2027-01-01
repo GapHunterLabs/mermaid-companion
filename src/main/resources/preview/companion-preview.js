@@ -629,6 +629,80 @@
     }
 
     /*
+     * mermaid.js doesn't count the lines of the text it gets: it first takes out
+     * the front matter, the %%{...}%% directives and, for almost every type, the
+     * comments and the blank lines before them. This takes out the same things,
+     * remembering where each character came from, to say the line of the diagram.
+     * `parsed` and the result count from 1; null when there is no such line.
+     */
+    function sourceLine(parsed, text) {
+        var kept = text, from = null; // from[i]: where kept[i] is in text
+
+        function origin(i) {
+            return from ? from[i] : i;
+        }
+
+        function cut(ranges) {
+            var out = [], map = [], at = 0;
+            ranges.concat([[kept.length, kept.length]]).forEach(function (range) {
+                out.push(kept.slice(at, range[0]));
+                for (var i = at; i < range[0]; i++) {
+                    map.push(origin(i));
+                }
+                at = Math.max(at, range[1]);
+            });
+            kept = out.join('');
+            from = map;
+        }
+
+        function matches(regex) {
+            var found = [], m;
+            while ((m = regex.exec(kept)) !== null) {
+                found.push([m.index, m.index + m[0].length]);
+            }
+            return found;
+        }
+
+        function lineAt(offset) {
+            return text.slice(0, offset).split('\n').length;
+        }
+
+        if (parsed < 1) {
+            return null;
+        }
+        var matter = /^---[^\S\n]*\n(?:[^\n]*\n)*?[^\S\n]*---[^\S\n]*(?:\n|$)/.exec(kept);
+        cut(matter ? [[0, matter[0].length]] : []);
+        cut(matches(/%%\{\s*\w[\s\S]*?\}%%/g));
+        // Measured for the 32 types: two are parsed with their comments, and one without its empty lines.
+        if (!/^\s*(?:agentflow|eventmodeling)\b/.test(kept.replace(/^\s*%%(?!\{)[^\n]+\n?/gm, ''))) {
+            cut(matches(/^\s*%%(?!\{)[^\n]+\n?/gm));
+            cut([[0, kept.length - kept.trimStart().length]]);
+        }
+        if (/^\s*sankey\b/.test(kept)) {
+            cut(matches(/\n+/g).filter(function (r) { return r[1] - r[0] > 1; }).map(function (r) { return [r[0] + 1, r[1]]; }));
+        }
+        var offset = 0;
+        for (var line = 1; line < parsed; line++) {
+            var end = kept.indexOf('\n', offset);
+            if (end < 0) {
+                // The parser adds a line break at the end and may point past it: that is the last line.
+                return line === parsed - 1 ? lineAt(text.trimEnd().length) : null;
+            }
+            offset = end + 1;
+        }
+        return lineAt(offset < kept.length ? origin(offset) : text.trimEnd().length);
+    }
+
+    /* The error of a render, with the line it names as a line of the diagram; without it when there is no such line. */
+    function renderError(err, text) {
+        var message = String((err && err.message) || err);
+        return message.replace(/ (on|at) line (\d+)\b/, function (all, word, parsed) {
+            var line = sourceLine(Number(parsed), text);
+            return line === null ? '' : ' ' + word + ' line ' + line;
+        });
+    }
+
+    /*
      * `token` is set only for a render the plugin asked for on purpose (Export
      * on Save). Its outcome is reported back with that token: rendered,
      * renderfailed, or rendersuperseded when a newer render replaced it before
@@ -683,7 +757,7 @@
         }).catch(function (err) {
             // Keep the last good diagram on screen; show why the new one failed.
             discardStray(renderId);
-            var message = (err && err.message) || String(err);
+            var message = renderError(err, text);
             if (seq !== renderSeq) {
                 if (tag) {
                     send('rendersuperseded:' + tag);

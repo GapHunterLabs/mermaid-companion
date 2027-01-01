@@ -40,14 +40,22 @@ class RevisionComparison(
     private val show: (ComparisonView) -> Unit,
 ) {
     private var sequence = 0
+    private var selected: Revision? = null
 
-    /** Called on the UI thread. */
+    /** Called on the UI thread. Choosing again what is there, as Enter does in the list, reads nothing. */
     fun select(revision: Revision) {
+        if (revision == selected) return
+        selected = revision
         val mine = ++sequence
         show(ComparisonView.Reading("Reading ${nameOf(revision)}..."))
         background {
             val content = read(revision)
-            ui { if (mine == sequence) show(view(revision, content)) }
+            ui {
+                if (mine == sequence) {
+                    if (content === RevisionContent.Failed) selected = null // choosing it again tries again
+                    show(view(revision, content))
+                }
+            }
         }
     }
 

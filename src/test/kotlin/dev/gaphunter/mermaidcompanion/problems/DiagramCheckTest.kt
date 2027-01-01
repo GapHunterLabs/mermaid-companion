@@ -4,7 +4,6 @@ import dev.gaphunter.mermaidcompanion.export.BatchExport
 import dev.gaphunter.mermaidcompanion.export.ExportResult
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Path
@@ -50,7 +49,7 @@ class DiagramCheckTest {
     @Test
     fun theLineIsTheOneOfTheFile() {
         val report = DiagramCheck.run(DiagramCheck.diagrams(listOf(source("a.md", "# A\n```mermaid\npie\nbad\n```\n"), source("b.mmd", "pie\nbad\n")))) { Fake() }
-        assertEquals(listOf("a.md:4 Parse error on line 2: nope", "b.mmd:2 Parse error on line 2: nope"), report.lines())
+        assertEquals(listOf("a.md:4 Parse error on line 4: nope", "b.mmd:2 Parse error on line 2: nope"), report.lines())
         assertEquals(2, report.checked)
         assertEquals(0, report.left)
         assertEquals(1, created)
@@ -122,46 +121,24 @@ class DiagramCheckTest {
         assertEquals("x".repeat(300) + "...", problems[1].message)
     }
 
-    private fun line(parsed: Int, text: String) = ParsedLines.toSource(parsed, text)
-
+    /** The list shows one line number: the one in the message is the one of the file too. */
     @Test
-    fun whatMermaidTakesOutIsCountedAgain() {
-        assertEquals(2, line(2, "sequenceDiagram\nbad"))
-        assertEquals(5, line(2, "---\ntitle: a\n---\nsequenceDiagram\nbad"))
-        assertEquals(6, line(2, "---\r\ntitle: a\r\n---\r\n\r\nsequenceDiagram\r\nbad\r\n"))
-        assertEquals(3, line(2, "%%{init: {}}%%\nsequenceDiagram\nbad"))
-        assertEquals(5, line(2, "%%{init: {\n'theme': 'dark'\n}}%%\nsequenceDiagram\nbad"))
-        assertEquals(5, line(2, "%% one\nsequenceDiagram\n\n  %% two\nbad\nmore"))
-        assertEquals(6, line(3, "%% one\nsequenceDiagram\n\n  %% two\nbad\nmore"))
-    }
-
-    @Test
-    fun aVeryLongDirectiveIsTakenOut() {
-        assertEquals(3, line(2, "%%{init: {${"a".repeat(200_000)}}}%%\npie\nbad"))
-        assertEquals(1, line(1, "%%{init: {${"a".repeat(200_000)}"))
-    }
-
-    @Test
-    fun someTypesAreCountedInTheirOwnWay() {
-        assertEquals(4, line(4, "%% one\nagentflow TD\n%% two\nbad"))
-        assertEquals(4, line(2, "%% one\nflowchart TD\n%% two\nbad"))
-        assertEquals(4, line(2, "sankey-beta\n\n\nbad"))
-        assertEquals(4, line(4, "pie\n\n\nbad"))
-        assertEquals(4, line(1, "---\na: b\n---\ngraph TD\nbad"))
-        for (type in listOf("agentflow", "eventmodeling")) assertEquals(type, 3, line(3, "$type\n%% two\nbad"))
-        assertEquals(3, line(2, "agentflows\n%% two\nbad"))
-    }
-
-    @Test
-    fun aLineThatIsNotThereIsNotMadeUp() {
-        assertNull(line(0, "pie"))
-        assertNull(line(9, "pie\na"))
-        assertEquals(2, line(3, "pie\na\n"))
-        assertEquals(1, line(1, ""))
-        assertEquals(1, line(1, "---\na: b"))
-        assertNull(ParsedLines.of("Cannot read properties of undefined", "pie"))
-        assertNull(ParsedLines.of("Parse error on line 99999999999999", "pie"))
-        assertEquals(2, ParsedLines.of("Error parsing usecase diagram: no at line 2, column 5", "usecase\na"))
-        assertEquals(2, ParsedLines.of("Parsing failed: Lexer error on line 2, column 5: no", "pie\na"))
+    fun theMessageNamesTheLineOfTheFile() {
+        fun problem(firstLine: Int, text: String, message: String) =
+            DiagramCheck.run(listOf(DiagramCheck.Diagram(dir.resolve("a.md"), firstLine, text))) {
+                object : DiagramCheck.Drawer {
+                    override fun awaitReady() = true
+                    override fun close() = Unit
+                    override fun export(text: String, format: ExportFormat): CompletableFuture<ExportResult> =
+                        CompletableFuture.completedFuture(ExportResult.Failed(message))
+                }
+            }.problems.single().let { "${it.line} ${it.message}" }
+        assertEquals("11 Parse error on line 11: no", problem(10, "pie\na", "Parse error on line 2: no"))
+        assertEquals("11 no at line 11, column 5", problem(10, "pie\na", "no at line 2, column 5"))
+        assertEquals("2 Parse error on line 2: no", problem(1, "pie\na", "Parse error on line 2: no"))
+        // Lines the diagram doesn't have, and messages without one: the first line, and the message as it came.
+        for (message in listOf("Parse error on line 3: no", "Parse error on line 0: no", "on line 99999999999", "undefined", "online 2")) {
+            assertEquals("11 $message", problem(10, "\npie", message))
+        }
     }
 }
