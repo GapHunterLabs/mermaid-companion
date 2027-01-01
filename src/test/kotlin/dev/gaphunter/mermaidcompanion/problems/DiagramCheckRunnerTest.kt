@@ -161,6 +161,7 @@ class DiagramCheckRunnerTest : HeavyPlatformTestCase() {
             DiagramProblemsWindow.show(project, DiagramCheck.Report(n, emptyList()), emptyList())
             val panel = window.contentManager.contents.single().component as DiagramProblemsPanel
             assertTrue(panel.summary.text, panel.summary.text.startsWith("$n diagram"))
+            assertSame("the keyboard goes to the list", panel.list, window.contentManager.contents.single().preferredFocusableComponent)
         }
     }
 }
