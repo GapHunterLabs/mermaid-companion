@@ -8,9 +8,14 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.wm.ToolWindow
+import com.intellij.openapi.wm.ToolWindowEP
+import com.intellij.openapi.wm.ToolWindowManager
+import com.intellij.toolWindow.ToolWindowHeadlessManagerImpl
 import com.intellij.testFramework.HeavyPlatformTestCase
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.PsiTestUtil
+import com.intellij.testFramework.replaceService
 import dev.gaphunter.mermaidcompanion.export.DiagramRenderer
 import dev.gaphunter.mermaidcompanion.export.ExportResult
 import dev.gaphunter.mermaidcompanion.licensing.ProGate
@@ -144,7 +149,18 @@ class DiagramCheckRunnerTest : HeavyPlatformTestCase() {
     }
 
     fun testThePlatformWindowTakesTheList() {
-        DiagramProblemsWindow.show(project, DiagramCheck.Report(1, emptyList()), emptyList())
-        DiagramProblemsWindow.show(project, DiagramCheck.Report(2, emptyList()), emptyList())
+        val declared = ToolWindowEP.EP_NAME.extensionList.single { it.id == DiagramProblemsWindow.ID }
+        val factory = declared.getToolWindowFactory(declared.pluginDescriptor)
+        assertTrue(factory is DiagramProblemsWindowFactory)
+        assertFalse("hidden until there was a check", factory.shouldBeAvailable(project))
+        val window = ToolWindowHeadlessManagerImpl.MockToolWindow(project)
+        project.replaceService(ToolWindowManager::class.java, object : ToolWindowHeadlessManagerImpl(project) {
+            override fun getToolWindow(id: String?): ToolWindow? = window.takeIf { id == DiagramProblemsWindow.ID }
+        }, testRootDisposable)
+        for (n in 1..2) {
+            DiagramProblemsWindow.show(project, DiagramCheck.Report(n, emptyList()), emptyList())
+            val panel = window.contentManager.contents.single().component as DiagramProblemsPanel
+            assertTrue(panel.summary.text, panel.summary.text.startsWith("$n diagram"))
+        }
     }
 }

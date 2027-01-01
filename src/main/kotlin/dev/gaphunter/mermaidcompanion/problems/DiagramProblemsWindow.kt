@@ -6,14 +6,16 @@ import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.wm.RegisterToolWindowTask
-import com.intellij.openapi.wm.ToolWindowAnchor
+import com.intellij.openapi.wm.ToolWindow
+import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.ui.ColoredListCellRenderer
 import com.intellij.ui.DoubleClickListener
@@ -30,14 +32,20 @@ import javax.swing.JPanel
 import javax.swing.KeyStroke
 import javax.swing.ListSelectionModel
 
-/** The list of diagrams that can't be drawn: a tool window that exists only once there was a check. */
+/** The tool window of the list: hidden until the first check fills it. */
+class DiagramProblemsWindowFactory : ToolWindowFactory, DumbAware {
+    override fun shouldBeAvailable(project: Project): Boolean = false
+    override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) = Unit
+}
+
+/** Shows the diagrams that can't be drawn in that window. */
 object DiagramProblemsWindow {
     const val ID = "Mermaid Problems"
 
     fun show(project: Project, report: DiagramCheck.Report, notRead: List<String>) {
-        val windows = ToolWindowManager.getInstance(project)
-        val window = windows.getToolWindow(ID)
-            ?: windows.registerToolWindow(RegisterToolWindowTask.closable(ID, AllIcons.Toolwindows.ToolWindowProblemsEmpty, ToolWindowAnchor.BOTTOM))
+        val window = ToolWindowManager.getInstance(project).getToolWindow(ID)
+            ?: return thisLogger().error("Mermaid Companion: the tool window \"$ID\" isn't registered")
+        window.setAvailable(true)
         val contents = window.contentManager
         contents.removeAllContents(true)
         contents.addContent(contents.factory.createContent(DiagramProblemsPanel(project, report, notRead), null, false))

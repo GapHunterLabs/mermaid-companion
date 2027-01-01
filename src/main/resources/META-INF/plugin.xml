@@ -84,6 +84,8 @@
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidSyntaxAnnotator"/>
         <fileEditorProvider implementation="dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditorProvider"/>
         <editorNotificationProvider implementation="dev.gaphunter.mermaidcompanion.export.StaleExportNotice"/>
+        <toolWindow id="Mermaid Problems" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowProblemsEmpty"
+                    factoryClass="dev.gaphunter.mermaidcompanion.problems.DiagramProblemsWindowFactory"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.coexistence.CoexistenceStartupActivity"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.licensing.FirstSeenStartupActivity"/>
     </extensions>
