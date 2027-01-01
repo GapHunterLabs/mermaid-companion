@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **An IDE error when another Mermaid plugin is installed.** This plugin
+  named its editor colors `MERMAID_DIAGRAM_TYPE`, `MERMAID_ARROW` and so
+  on. Those names are shared by the whole IDE, and other Mermaid plugins
+  use some of them with other defaults, so the IDE reported
+  "was already registered with the other fallback attribute key". The names
+  now carry the name of this plugin. If you had changed a color under
+  Settings | Editor | Color Scheme | Mermaid Companion, set it again.
+
 ## [2026.5.1]
 
 ### Fixed
