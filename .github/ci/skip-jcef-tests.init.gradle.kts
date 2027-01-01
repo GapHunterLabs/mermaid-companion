@@ -1,9 +1,10 @@
-// Used by .github/workflows/ci.yml: leaves out DiagramRendererTest, which starts a real off-screen
-// browser (JCEF) and needs its own job. The workflow's test summary fails if it runs anyway.
+// Used by .github/workflows/ci.yml: leaves out the tests that start a real off-screen browser
+// (JCEF), which need their own job. The workflow's test summary fails if one of them runs anyway.
 allprojects {
     tasks.withType<Test>().configureEach {
         filter {
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.export.DiagramRendererTest")
+            excludeTestsMatching("dev.gaphunter.mermaidcompanion.compare.git.CompareWithRevisionDialogTest")
         }
     }
 }

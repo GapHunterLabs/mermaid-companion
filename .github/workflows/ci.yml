@@ -39,13 +39,14 @@ jobs:
       - name: Build plugin
         run: ./gradlew buildPlugin
 
-      # DiagramRendererTest starts a real off-screen browser (JCEF); this job leaves it out.
+      # DiagramRendererTest and CompareWithRevisionDialogTest start a real off-screen browser (JCEF); this job
+      # leaves them out.
       - name: Run tests
         run: ./gradlew test --init-script .github/ci/skip-jcef-tests.init.gradle.kts
 
       - name: Test summary
         if: ${{ always() }}
-        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest
+        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest --must-not-run CompareWithRevisionDialogTest
 
       - name: Upload test reports
         if: ${{ failure() }}
