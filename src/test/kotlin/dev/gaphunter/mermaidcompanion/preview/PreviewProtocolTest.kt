@@ -154,6 +154,49 @@ class PreviewProtocolTest {
                 assert.deepStrictEqual(page.messages(), ['renderfailed:6:Parse error on line 2 Expecting SEMI']);
                 assert.ok(page.els.error.textContent.indexOf('Diagram error') === 0);
 
+                // 3b. The line named is the one of the text, not the one of what mermaid.js keeps of it.
+                async function named(line, text, word) {
+                    const p = loadPage();
+                    p.root.gapHunterRender(text, 1);
+                    p.pending[0].reject(new Error('Error ' + (word || 'on') + ' line ' + line + ': x'));
+                    await tick();
+                    const sent = p.messages()[0];
+                    assert.ok(p.els.error.textContent.endsWith(sent.slice('renderfailed:1:'.length)), 'the bar says the same');
+                    const m = / (?:on|at) line (\d+): x$/.exec(sent);
+                    return m ? Number(m[1]) : sent;
+                }
+                const gone = 'renderfailed:1:Error: x';
+                const big = 'a'.repeat(200000);
+                for (const [expected, line, text, word] of [
+                    [2, 2, 'sequenceDiagram\nbad'],
+                    [2, 2, 'usecase\nbad', 'at'],
+                    [5, 2, '---\ntitle: a\n---\nsequenceDiagram\nbad'],
+                    [6, 2, '---\r\ntitle: a\r\n---\r\n\r\nsequenceDiagram\r\nbad\r\n'],
+                    [3, 2, '%%{init: {}}%%\nsequenceDiagram\nbad'],
+                    [5, 2, "%%{init: {\n'theme': 'dark'\n}}%%\nsequenceDiagram\nbad"],
+                    [5, 2, '%% one\nsequenceDiagram\n\n  %% two\nbad\nmore'],
+                    [6, 3, '%% one\nsequenceDiagram\n\n  %% two\nbad\nmore'],
+                    [3, 2, '%%{init: {' + big + '}}%%\npie\nbad'],
+                    [1, 1, '%%{init: {' + big],
+                    [4, 4, '%% one\nagentflow TD\n%% two\nbad'],
+                    [3, 3, 'eventmodeling\n%% two\nbad'],
+                    [3, 2, 'agentflows\n%% two\nbad'],
+                    [4, 2, '%% one\nflowchart TD\n%% two\nbad'],
+                    [4, 2, 'sankey-beta\n\n\nbad'],
+                    [4, 4, 'pie\n\n\nbad'],
+                    [4, 1, '---\na: b\n---\ngraph TD\nbad'],
+                    [2, 3, 'pie\na\n'],
+                    [2, 3, 'pie\na'],
+                    [gone, 4, 'pie\na'],
+                    [3, 2, 'usecase\n%% one\nbad', 'at'],
+                    [1, 1, '---\na: b'],
+                    [gone, 0, 'pie'],
+                    [gone, 9, 'pie\na'],
+                    [gone, '99999999999999', 'pie']
+                ]) {
+                    assert.strictEqual(await named(line, text, word), expected, JSON.stringify(text.slice(0, 60)));
+                }
+
                 // 4. A newer render replaces a slow asked-for one: the old one is reported as superseded,
                 //    whether it would have succeeded or failed.
                 page = loadPage();

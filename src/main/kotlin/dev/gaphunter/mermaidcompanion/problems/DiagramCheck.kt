@@ -81,8 +81,7 @@ object DiagramCheck {
                 // Closing the page to cancel fails the diagram in flight: that isn't a problem of the diagram.
                 if (isCanceled()) return stop(i, CANCELED)
                 if (failure != null) {
-                    val line = ParsedLines.of(failure, diagram.text) ?: firstLineOf(diagram.text)
-                    problems += Problem(diagram.file, diagram.firstLine + line - 1, short(failure))
+                    problems += problem(diagram, failure)
                 }
                 if (timeouts == MAX_TIMEOUTS) return stop(i + 1, "$MAX_TIMEOUTS diagrams never ended")
             }
@@ -119,6 +118,15 @@ object DiagramCheck {
 
     private fun count(n: Int, what: String) = if (n == 1) "1 $what" else "$n ${what}s"
 
+    /** [failure] names a line of the diagram, which in a Markdown file isn't the line of the file. */
+    private fun problem(diagram: Diagram, failure: String): Problem {
+        val named = LINE.find(failure)?.groups?.get(1)
+        val inDiagram = named?.value?.toIntOrNull()?.takeIf { it in 1..diagram.text.count { c -> c == '\n' } + 1 }
+            ?: return Problem(diagram.file, diagram.firstLine + firstLineOf(diagram.text) - 1, short(failure))
+        val line = diagram.firstLine + inDiagram - 1
+        return Problem(diagram.file, line, short(failure.replaceRange(named.range, line.toString())))
+    }
+
     private fun firstLineOf(text: String): Int = text.substring(0, text.length - text.trimStart().length).count { it == '\n' } + 1
 
     /** mermaid.js repeats the whole text of a diagram whose type it doesn't know, and its line, which the list shows. */
@@ -128,6 +136,7 @@ object DiagramCheck {
         return if (message.length > MAX_MESSAGE) message.take(MAX_MESSAGE).trimEnd() + "..." else message
     }
 
+    private val LINE = Regex("""\b(?:on|at) line (\d{1,9})\b""")
     private const val MAX_MESSAGE = 300
     private const val STEP_MILLIS = 200L
 }

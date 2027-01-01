@@ -94,6 +94,29 @@ class RevisionComparisonTest {
     }
 
     @Test
+    fun choosingTheSameVersionAgainReadsNothing() {
+        val c = comparison(mapOf(main to RevisionContent.Missing, old to RevisionContent.Missing))
+        c.select(main)
+        c.select(main)
+        assertEquals(1, pending.size)
+        runAll()
+        c.select(main)
+        assertEquals(0, pending.size)
+        c.select(old)
+        c.select(main)
+        assertEquals(2, pending.size)
+    }
+
+    @Test
+    fun aVersionGitCouldNotReadCanBeChosenAgain() {
+        val c = comparison(mapOf(main to RevisionContent.Failed))
+        c.select(main)
+        runAll()
+        c.select(main)
+        assertEquals(1, pending.size)
+    }
+
+    @Test
     fun theDiagramIsReadWhenTheVersionArrives() {
         comparison(mapOf(main to RevisionContent.Missing)).select(main)
         now = "flowchart TD\n  Z-->Y\n"

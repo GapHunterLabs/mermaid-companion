@@ -47,6 +47,7 @@ class DiagramCheckBrowserTest : BasePlatformTestCase() {
         val report = check(*bodies.map { "${it.key}.mmd" to before + it.value }.toTypedArray(), "a.md" to "# A\n\n```mermaid\n" + bodies["sequence"] + "```\n")
         println(report.problems.joinToString("\n") { "${it.file.fileName}:${it.line} ${it.message}" })
         assertEquals(bodies.keys.map { "$it.mmd:12" } + "a.md:8", report.problems.map { "${it.file.fileName}:${it.line}" })
+        for (problem in report.problems) assertTrue(problem.message, Regex("(on|at) line ${problem.line}\\b").containsMatchIn(problem.message))
     }
 
     /**
@@ -77,7 +78,7 @@ class DiagramCheckBrowserTest : BasePlatformTestCase() {
                 continue
             }
             compared++
-            if (problem.line != line) wrong += "$name expected $line got ${problem.line} ${Regex("on line \\d+").find(problem.message)?.value}"
+            if (problem.line != line || "line $line" !in problem.message) wrong += "$name expected $line got ${problem.line} ${Regex("on line \\d+").find(problem.message)?.value}"
         }
         println(wrong.joinToString("\n") { "WRONG $it" })
         assertEquals(wrong.joinToString("\n"), 0, wrong.size)
