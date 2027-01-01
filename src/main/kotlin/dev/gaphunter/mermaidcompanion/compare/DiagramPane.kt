@@ -35,7 +35,7 @@ internal class DiagramPane(private val project: Project, private val parent: Dis
     private val message = plain(JBLabel("", SwingConstants.CENTER)).apply { foreground = UIUtil.getContextHelpForeground() }
     private val cards = CardLayout()
     private val body = JPanel(cards)
-    private val browser = JBCefBrowser()
+    private val browser = newBrowser()
     private val script = PaneScript()
     private var loaded = false
 
@@ -93,14 +93,21 @@ internal class DiagramPane(private val project: Project, private val parent: Dis
             }
         }, browser.cefBrowser)
         ApplicationManager.getApplication().executeOnPooledThread {
-            val html = PreviewPage.html(MermaidBundle.scriptContent, PreviewPage.companionScript)
+            val html = page()
             ApplicationManager.getApplication().invokeLater({ if (!browser.isDisposed) browser.loadHTML(html) }, ModalityState.any())
         }
     }
 
-    private companion object {
-        const val DIAGRAM = "diagram"
-        const val MESSAGE = "message"
+    companion object {
+        private const val DIAGRAM = "diagram"
+        private const val MESSAGE = "message"
+
+        /** Injectable: a test has no window, and a browser is only started when it is shown in one. */
+        @Volatile
+        internal var newBrowser: () -> JBCefBrowser = { JBCefBrowser() }
+
+        @Volatile
+        internal var page: () -> String = { PreviewPage.html(MermaidBundle.scriptContent, PreviewPage.companionScript) }
     }
 }
 
