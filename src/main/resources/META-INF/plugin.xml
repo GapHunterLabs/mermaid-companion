@@ -6,11 +6,11 @@
     <!-- Freemium: optional="true" keeps the plugin installable and usable with
          no license at all; only the Pro features gate on CheckLicense.isLicensed().
          release-version shares its leading digits with the plugin's own version
-         (20265 pairs with 2026.5.x), and a new release-version needs a
+         (20271 pairs with 2027.1.x), and a new release-version needs a
          release-date no earlier release used.
          Do not use a literal double hyphen anywhere in this comment, the XML
          spec forbids it inside comments and patchPluginXml will crash. -->
-    <product-descriptor code="PMERMAIDCOMPANI" release-date="20261202" release-version="20265" optional="true"/>
+    <product-descriptor code="PMERMAIDCOMPANI" release-date="20270102" release-version="20271" optional="true"/>
     <description><![CDATA[
         <p>A live preview for Mermaid diagram files (.mmd, .mermaid) and for ```mermaid blocks in Markdown: zoom and pan, click a shape to jump to its line, copy or export the diagram, completion, real syntax errors in the editor, and a template for every diagram type. Rendering uses a bundled copy of mermaid.js 12.4.1, with no network calls.</p>
         <p><b>Free</b></p>
