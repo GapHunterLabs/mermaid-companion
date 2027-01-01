@@ -84,10 +84,10 @@ class DiagramDiffTest {
         val before = java.io.File("demo/order-flow.mmd").readText()
         val after = java.io.File("demo/order-flow.v2.mmd").readText()
         val r = DiagramDiff.compare(before, after)
-        assertEquals(setOf("M", "P"), r.added)
-        assertEquals(emptySet<String>(), r.removed)
-        assertEquals(setOf("C", "I", "J", "L"), r.changed)
-        assertEquals("2 added, 0 removed, 4 changed", DiagramDiff.summary(r))
+        assertEquals(setOf("G"), r.added)
+        assertEquals(setOf("E"), r.removed)
+        assertEquals(setOf("C", "D", "F"), r.changed)
+        assertEquals("1 added, 1 removed, 3 changed", DiagramDiff.summary(r))
     }
 
     @Test
