@@ -51,7 +51,11 @@ An optional paid tier, with a free trial on JetBrains Marketplace.
 - **Two files, one export.** `flow.mmd` and `flow.mermaid` both export to `flow.svg`. The batch export gives the file to the first one and names the other in its summary, and Export on Save writes neither and says which file is in the way.
 - **Network.** The plugin makes no network calls of its own, and the bundled mermaid.js is never fetched. The preview page also blocks every remote resource a diagram asks for (an image shape, an `<img>` in a label, a `url()` in `themeCSS`), so opening a diagram from someone else's repository never reaches the network. A remote image shows as missing.
 - **Size.** By default mermaid.js renders diagrams of up to 50,000 characters and flowcharts of up to 500 edges. A PNG, copied or exported, is limited to 40 million pixels: past that the message suggests 1x when it fits, and SVG (Pro) has no such limit. The batch export leaves out files over 1 MB and names them in its summary.
-- **How a stale export is found.** Each exported file carries the SHA-256 of the diagram text it was drawn from: an attribute in an SVG, a text chunk in a PNG. Line breaks, trailing spaces and empty lines at the end don't count. A new theme or a new version of mermaid.js doesn't make an export stale, and an image without a fingerprint (from another tool, or exported before this existed) can't be told. When a block is removed from a Markdown file, its image isn't reported.
+- **How a stale export is found.** Each exported file carries the SHA-256 of the diagram text it was drawn from: an attribute in an SVG, a text chunk in a PNG. Line breaks, trailing spaces and empty lines at the end don't count. An image you already had gains its fingerprint the next time it is exported, so its file changes once in Git.
+- **What the stale export check doesn't detect:**
+  - a change of theme, look, layout or mermaid.js version: the fingerprint is only of the diagram text;
+  - orphaned images: when you remove a mermaid block from a Markdown file, the image it left behind isn't reported;
+  - images without a fingerprint, from another tool or from a version before this check. The script for CI counts them as "can't be told", and they fail it only when the project asks for that export.
 - **Exports a project asks for.** Add this to `.mermaid-theme.json`:
 
   ```json

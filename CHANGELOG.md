@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Expect one diff in Git for each exported image.** The first time this
+  version writes an SVG or PNG you already had, the file changes even if
+  the diagram didn't: it gains a fingerprint of the diagram text, which
+  is what the new check for stale exports reads. The fingerprint doesn't
+  change what the image shows. It happens once per file. To have it all
+  in a single commit, run "Export Mermaid Diagrams..." on the folders
+  where you keep exports.
+- **Export on Save works without the Preview (Pro).** It no longer needs
+  the Preview tab to have been opened: a hidden page draws the diagram.
+
 ### Added
 
 - **Compare a diagram with any branch, tag or commit (Pro).** "Compare
@@ -31,13 +43,6 @@
   missing. An image without a fingerprint is never overwritten on the
   project's account: export it once by hand, and it is kept up to date
   from then on.
-
-### Changed
-
-- **Export on Save works without the Preview (Pro).** It no longer needs
-  the Preview tab to have been opened: a hidden page draws the diagram.
-- **Your exports change once.** The first time each one is written by this
-  version it gains its fingerprint, so expect one diff per file.
 
 ## [2026.5.2]
 
