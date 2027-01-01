@@ -146,6 +146,12 @@ object BatchExport {
         return Plan(jobs.take(MAX_DIAGRAMS), copies, (jobs.size - MAX_DIAGRAMS).coerceAtLeast(0), collisions, copyImages)
     }
 
+    /** Draws again only [files], exports of [source]: nothing it doesn't export yet is created. */
+    fun planAgain(source: Source, files: Set<Path>): Plan {
+        val all = plan(listOf(source), Options(ExportFormat.entries.toSet(), markdownCopies = false))
+        return Plan(all.jobs.map { job -> job.copy(targets = job.targets.filterValues { it in files }) }.filter { it.targets.isNotEmpty() }, emptyMap())
+    }
+
     /**
      * [markdown] with each block whose index is in [images] replaced by an image link; a block that failed to
      * export keeps its code. [images] maps a block index to the file name of its image.

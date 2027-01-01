@@ -81,9 +81,15 @@
         <completion.contributor language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.completion.MermaidCompletionContributor"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidSyntaxAnnotator"/>
         <fileEditorProvider implementation="dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditorProvider"/>
+        <editorNotificationProvider implementation="dev.gaphunter.mermaidcompanion.export.StaleExportNotice"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.coexistence.CoexistenceStartupActivity"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.licensing.FirstSeenStartupActivity"/>
     </extensions>
+
+    <applicationListeners>
+        <listener class="dev.gaphunter.mermaidcompanion.export.StaleExportListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </applicationListeners>
 
     <actions>
         <action id="MermaidCompanion.CompareWithFile"
