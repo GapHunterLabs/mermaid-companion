@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [2026.5.2]
+
+### Fixed
+
+- **An IDE error when another Mermaid plugin is installed.** This plugin
+  named its editor colors `MERMAID_DIAGRAM_TYPE`, `MERMAID_ARROW` and so
+  on. Those names are shared by the whole IDE, and other Mermaid plugins
+  use some of them with other defaults, so the IDE reported
+  "was already registered with the other fallback attribute key". The names
+  now carry the name of this plugin. If you had changed a color under
+  Settings | Editor | Color Scheme | Mermaid Companion, set it again.
+
 ## [2026.5.1]
 
 ### Fixed
@@ -287,7 +299,8 @@
   unmatched/mismatched node-shape brackets, and `subgraph` blocks missing
   their `end`.
 
-[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.2...HEAD
+[2026.5.2]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...2026.5.2
 [2026.5.1]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...2026.5.1
 [2026.5.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...2026.5.0
 [2026.4.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.3.0...2026.4.0

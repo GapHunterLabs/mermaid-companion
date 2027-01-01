@@ -11,27 +11,31 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.psi.tree.IElementType
 
+/**
+ * The name of a color key is shared by every plugin in the IDE, so each one carries the name of this plugin. With a plain
+ * name such as MERMAID_COMMENT, the IDE reports an error as soon as another plugin has registered it with another default.
+ */
 object MermaidHighlighterColors {
     val COMMENT: TextAttributesKey =
-        createTextAttributesKey("MERMAID_COMMENT", DefaultLanguageHighlighterColors.LINE_COMMENT)
+        createTextAttributesKey("MERMAID_COMPANION_COMMENT", DefaultLanguageHighlighterColors.LINE_COMMENT)
     val STRING: TextAttributesKey =
-        createTextAttributesKey("MERMAID_STRING", DefaultLanguageHighlighterColors.STRING)
+        createTextAttributesKey("MERMAID_COMPANION_STRING", DefaultLanguageHighlighterColors.STRING)
     val BRACKETS: TextAttributesKey =
-        createTextAttributesKey("MERMAID_BRACKETS", DefaultLanguageHighlighterColors.BRACKETS)
+        createTextAttributesKey("MERMAID_COMPANION_BRACKETS", DefaultLanguageHighlighterColors.BRACKETS)
     val PARENS: TextAttributesKey =
-        createTextAttributesKey("MERMAID_PARENS", DefaultLanguageHighlighterColors.PARENTHESES)
+        createTextAttributesKey("MERMAID_COMPANION_PARENS", DefaultLanguageHighlighterColors.PARENTHESES)
     val BRACES: TextAttributesKey =
-        createTextAttributesKey("MERMAID_BRACES", DefaultLanguageHighlighterColors.BRACES)
+        createTextAttributesKey("MERMAID_COMPANION_BRACES", DefaultLanguageHighlighterColors.BRACES)
     val ARROW: TextAttributesKey =
-        createTextAttributesKey("MERMAID_ARROW", DefaultLanguageHighlighterColors.OPERATION_SIGN)
+        createTextAttributesKey("MERMAID_COMPANION_ARROW", DefaultLanguageHighlighterColors.OPERATION_SIGN)
     val KNOWN_KEYWORD: TextAttributesKey =
-        createTextAttributesKey("MERMAID_KNOWN_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
+        createTextAttributesKey("MERMAID_COMPANION_KNOWN_KEYWORD", DefaultLanguageHighlighterColors.KEYWORD)
     val DIAGRAM_TYPE: TextAttributesKey =
-        createTextAttributesKey("MERMAID_DIAGRAM_TYPE", DefaultLanguageHighlighterColors.METADATA)
+        createTextAttributesKey("MERMAID_COMPANION_DIAGRAM_TYPE", DefaultLanguageHighlighterColors.METADATA)
     val BAD_CHARACTER: TextAttributesKey =
-        createTextAttributesKey("MERMAID_BAD_CHARACTER", HighlighterColors.BAD_CHARACTER)
+        createTextAttributesKey("MERMAID_COMPANION_BAD_CHARACTER", HighlighterColors.BAD_CHARACTER)
     val UNTERMINATED_STRING: TextAttributesKey =
-        createTextAttributesKey("MERMAID_UNTERMINATED_STRING", HighlighterColors.BAD_CHARACTER)
+        createTextAttributesKey("MERMAID_COMPANION_UNTERMINATED_STRING", HighlighterColors.BAD_CHARACTER)
 }
 
 class MermaidSyntaxHighlighter : SyntaxHighlighterBase() {

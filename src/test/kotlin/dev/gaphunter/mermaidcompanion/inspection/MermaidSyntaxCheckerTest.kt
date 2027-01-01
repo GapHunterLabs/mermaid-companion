@@ -5,11 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The fixtures that matter most here reproduce false errors users have
- * reported against Mermaid checkers: non-ASCII subgraph identifiers
- * and node labels wrongly flagged as errors. Each "no false positive"
- * test below is the direct regression test for one specific quoted
- * complaint.
+ * The fixtures that matter most here are valid diagrams that must give no
+ * error: non-ASCII subgraph identifiers, non-ASCII node labels and labels
+ * with escaped quotes.
  */
 class MermaidSyntaxCheckerTest {
     @Test
