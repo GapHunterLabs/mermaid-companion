@@ -48,7 +48,10 @@ object DiagramProblemsWindow {
         window.setAvailable(true)
         val contents = window.contentManager
         contents.removeAllContents(true)
-        contents.addContent(contents.factory.createContent(DiagramProblemsPanel(project, report, notRead), null, false))
+        val panel = DiagramProblemsPanel(project, report, notRead)
+        val content = contents.factory.createContent(panel, null, false)
+        content.setPreferredFocusableComponent(panel.list) // arrows and Enter work without a click first
+        contents.addContent(content)
         window.activate(null)
     }
 }
