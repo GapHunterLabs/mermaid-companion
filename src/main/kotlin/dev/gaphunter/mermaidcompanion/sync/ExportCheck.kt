@@ -49,7 +49,7 @@ object ExportCheck {
     /** [otherSource]: the text of another file that exports to [target] too; an export of that one isn't stale. */
     private fun check(target: Path, format: ExportFormat, text: String, otherSource: () -> String?): Export? {
         if (!Files.isRegularFile(target)) return null
-        val stamp = read(target, format)
+        val stamp = stampOf(target, format)
         val state = when {
             stamp == null -> State.UNKNOWN
             stamp == ExportStamp.of(text) -> State.CURRENT
@@ -59,7 +59,8 @@ object ExportCheck {
         return Export(target, format, state)
     }
 
-    private fun read(file: Path, format: ExportFormat): String? = try {
+    /** The fingerprint the export [file] carries, or null. */
+    fun stampOf(file: Path, format: ExportFormat): String? = try {
         val head = Files.newInputStream(file).use { it.readNBytes(HEAD_BYTES) }
         when (format) {
             ExportFormat.SVG -> ExportStamp.readSvg(String(head, Charsets.UTF_8))

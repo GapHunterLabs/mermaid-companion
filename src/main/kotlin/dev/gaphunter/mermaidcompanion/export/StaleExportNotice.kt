@@ -18,7 +18,6 @@ import com.intellij.ui.EditorNotifications
 import com.intellij.util.concurrency.AppExecutorUtil
 import dev.gaphunter.mermaidcompanion.detection.MermaidFileDetector
 import dev.gaphunter.mermaidcompanion.licensing.ProGate
-import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportCheck
 import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import java.nio.file.Path
@@ -72,7 +71,7 @@ class StaleExportNotice : EditorNotificationProvider, DumbAware {
          * they don't arrive. Zero when there is nothing to wait for.
          */
         private fun waitForExports(project: Project, file: VirtualFile): Long {
-            if (project.service<AutoSyncSettings>().enabledFormats(file.url).isEmpty()) return 0
+            if (project.service<ExportOnSave>().formats(file).isEmpty()) return 0
             val age = System.currentTimeMillis() - file.timeStamp
             return if (age in 0 until exportsTakeMs) exportsTakeMs - age else 0
         }

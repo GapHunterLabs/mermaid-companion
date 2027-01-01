@@ -187,7 +187,8 @@ object BatchExport {
         }
     }
 
-    data class Summary(val written: Int, val unchanged: Int, val failures: List<String>, val cut: Int)
+    /** [notWritten]: the failures that are of the disk, not of a diagram. */
+    data class Summary(val written: Int, val unchanged: Int, val failures: List<String>, val cut: Int, val notWritten: List<String> = emptyList())
 
     /**
      * Runs [plan]: each job through [exporter] (one at a time, [timeoutSeconds] each), each result written with
@@ -197,6 +198,7 @@ object BatchExport {
         var written = 0
         var unchanged = 0
         val failures = ArrayList(plan.collisions)
+        val notWritten = ArrayList<String>()
         val exported = HashMap<Path, Boolean>()
         for ((i, job) in plan.jobs.withIndex()) {
             if (isCanceled()) break
@@ -228,7 +230,11 @@ object BatchExport {
                 when (val w = SyncWriter.write(target, bytes)) {
                     is WriteResult.Written -> { written++; exported[target] = true }
                     is WriteResult.Unchanged -> { unchanged++; exported[target] = true }
-                    is WriteResult.Failed -> { failures += "${job.origin}: ${w.message}"; exported[target] = false }
+                    is WriteResult.Failed -> {
+                        failures += "${job.origin}: ${w.message}"
+                        notWritten += w.message
+                        exported[target] = false
+                    }
                 }
             }
         }
@@ -255,6 +261,6 @@ object BatchExport {
                 }
             }
         }
-        return Summary(written, unchanged, failures, plan.cut)
+        return Summary(written, unchanged, failures, plan.cut, notWritten)
     }
 }
