@@ -6,6 +6,7 @@ allprojects {
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.export.DiagramRendererTest")
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.compare.git.CompareWithRevisionDialogTest")
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.export.ExportOnSaveBrowserTest")
+            excludeTestsMatching("dev.gaphunter.mermaidcompanion.problems.DiagramCheckBrowserTest")
         }
     }
 }

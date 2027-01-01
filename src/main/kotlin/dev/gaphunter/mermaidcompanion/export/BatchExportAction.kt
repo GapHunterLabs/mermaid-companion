@@ -131,35 +131,6 @@ class BatchExportAction : DumbAwareAction() {
     private fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-    /** The files a batch export found: those it exports, and the names of those it left out for their size. */
-    private class Collected(val sources: List<BatchExport.Source>, val tooLarge: List<String>)
-
-    /** Mermaid and Markdown files in the selection, folders walked; excluded and ignored folders are skipped. */
-    private fun collect(project: Project, selection: List<VirtualFile>): Collected {
-        val index = ProjectFileIndex.getInstance(project)
-        val out = LinkedHashMap<String, BatchExport.Source>()
-        val tooLarge = LinkedHashMap<String, String>()
-        for (root in selection) {
-            VfsUtilCore.visitChildrenRecursively(root, object : VirtualFileVisitor<Unit>() {
-                override fun visitFile(file: VirtualFile): Boolean {
-                    ProgressManager.checkCanceled()
-                    if (file.isDirectory) return file == root || !(index.isExcluded(file) || index.isUnderIgnored(file))
-                    when (BatchExport.pick(file.name, file.isInLocalFileSystem) { file.length }) {
-                        BatchExport.Pick.SKIP -> Unit
-                        BatchExport.Pick.TOO_LARGE -> tooLarge.putIfAbsent(file.path, file.name)
-                        BatchExport.Pick.EXPORT -> {
-                            val text = FileDocumentManager.getInstance().getDocument(file)?.text ?: return true
-                            val dir = file.parent?.toNioPath() ?: return true
-                            out.putIfAbsent(file.path, BatchExport.Source(dir, file.name, text))
-                        }
-                    }
-                    return true
-                }
-            })
-        }
-        return Collected(out.values.toList(), tooLarge.values.toList())
-    }
-
     private class OptionsDialog(project: Project) : DialogWrapper(project) {
         // The choices of the last export, remembered IDE-wide (SVG only the first time).
         private val svg = JBCheckBox("SVG", BatchExportChoices.svg)
@@ -199,6 +170,35 @@ class BatchExportAction : DumbAwareAction() {
     }
 
     companion object {
+        /** The files a batch export found: those it exports, and the names of those it left out for their size. */
+        internal class Collected(val sources: List<BatchExport.Source>, val tooLarge: List<String>)
+
+        /** Mermaid and Markdown files in the selection, folders walked; excluded and ignored folders are skipped. */
+        internal fun collect(project: Project, selection: List<VirtualFile>): Collected {
+            val index = ProjectFileIndex.getInstance(project)
+            val out = LinkedHashMap<String, BatchExport.Source>()
+            val tooLarge = LinkedHashMap<String, String>()
+            for (root in selection) {
+                VfsUtilCore.visitChildrenRecursively(root, object : VirtualFileVisitor<Unit>() {
+                    override fun visitFile(file: VirtualFile): Boolean {
+                        ProgressManager.checkCanceled()
+                        if (file.isDirectory) return file == root || !(index.isExcluded(file) || index.isUnderIgnored(file))
+                        when (BatchExport.pick(file.name, file.isInLocalFileSystem) { file.length }) {
+                            BatchExport.Pick.SKIP -> Unit
+                            BatchExport.Pick.TOO_LARGE -> tooLarge.putIfAbsent(file.path, file.name)
+                            BatchExport.Pick.EXPORT -> {
+                                val text = FileDocumentManager.getInstance().getDocument(file)?.text ?: return true
+                                val dir = file.parent?.toNioPath() ?: return true
+                                out.putIfAbsent(file.path, BatchExport.Source(dir, file.name, text))
+                            }
+                        }
+                        return true
+                    }
+                })
+            }
+            return Collected(out.values.toList(), tooLarge.values.toList())
+        }
+
         /** Exports only [files], exports of [source] that exist already, with progress and one notification at the end. */
         internal fun exportAgain(project: Project, source: BatchExport.Source, files: Set<java.nio.file.Path>) {
             if (!ProGate.isOpen()) {

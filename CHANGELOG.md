@@ -33,7 +33,13 @@
   Nothing is drawn to know it: each exported file now carries a
   fingerprint (SHA-256) of the text it was drawn from, never the text. An
   export without a fingerprint can't be told, so nothing is said about it.
-- **The same check in CI (Pro).** Tools | "Add Mermaid Export Check for
+- **Check every diagram of a project (Pro).** Tools | "Check Mermaid
+  Diagrams" draws every `.mmd` and `.mermaid` file and every mermaid
+  block of the Markdown files with the bundled mermaid.js, all 32 types,
+  and lists the ones that can't be drawn. Double-click one to open its
+  line. In the Project view it checks only what you selected. It writes
+  no files.
+- **The stale export check in CI (Pro).** Tools | "Add Mermaid Export Check for
   CI..." saves `check_mermaid_exports.py`, a script that fails when an
   export is behind its diagram. It needs Python 3.8 and nothing else.
 - **A project can ask for its exports (Pro).** With

@@ -29,6 +29,7 @@
         <ul>
           <li><b>Export every diagram at once:</b> all .mmd files and Markdown ```mermaid blocks of a folder to SVG or PNG, with optional Markdown copies that show the images instead of the code. A file is written only when it changes.</li>
           <li><b>Stale exports, found:</b> when an exported image is behind its diagram, a line on top of the file names it and exports it again. A script added from the Tools menu fails a CI job for the same reason, with Python alone.</li>
+          <li><b>Check every diagram of the project:</b> draws every .mmd file and Markdown ```mermaid block with the bundled mermaid.js, in all 32 types, and lists the ones that can't be drawn, each with its line.</li>
           <li><b>Compare two versions of a diagram</b> side by side: with any branch, tag or commit, or with another file. Added, removed and changed nodes are outlined.</li>
           <li><b>Project theme:</b> colors and fonts for every diagram of the project in one <code>.mermaid-theme.json</code>, in the preview and in every export.</li>
           <li><b>Layout engine:</b> Dagre (the default), ELK or Layered. <b>Higher size limits:</b> up to 5,000 edges and 1,000,000 characters.</li>
@@ -106,6 +107,13 @@
                 class="dev.gaphunter.mermaidcompanion.export.BatchExportAction"
                 text="Export Mermaid Diagrams..."
                 description="Export every Mermaid file and Markdown mermaid block in the selection to SVG or PNG (Pro)">
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="MermaidCompanion.CheckDiagrams"
+                class="dev.gaphunter.mermaidcompanion.problems.CheckDiagramsAction"
+                text="Check Mermaid Diagrams"
+                description="Draw every Mermaid diagram of the project or the selection, Markdown blocks too, and list the ones that fail (Pro)">
             <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
