@@ -45,7 +45,7 @@ import dev.gaphunter.mermaidcompanion.review.ReviewPrompt
 import dev.gaphunter.mermaidcompanion.export.ExportOnSave
 import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.ExportProfile
+import dev.gaphunter.mermaidcompanion.sync.ProjectExports
 import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import dev.gaphunter.mermaidcompanion.sync.SyncCoordinator
 import dev.gaphunter.mermaidcompanion.sync.SyncStatus
@@ -281,7 +281,7 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
         }
         js("window.gapHunterSetProjectTheme(`${MermaidJsEscaper.escapeForTemplateLiteral(loaded.json ?: "")}`);")
         // Say what's wrong once per change, never the file's content.
-        val exportsProblem = if (ProGate.isOpen()) ExportProfile.load(project).problem else null
+        val exportsProblem = if (ProGate.isOpen()) project.service<ProjectExports>().load().problem else null
         val problem = listOfNotNull(loaded.problem, exportsProblem).joinToString("; ").ifEmpty { null }
         if (problem != null && problem != lastProjectThemeProblem) notify(problem, NotificationType.WARNING)
         lastProjectThemeProblem = problem

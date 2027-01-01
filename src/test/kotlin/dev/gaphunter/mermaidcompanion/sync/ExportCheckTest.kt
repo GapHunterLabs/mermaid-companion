@@ -80,6 +80,7 @@ class ExportCheckTest {
         val moved = markdown.replace("# Docs\n", "# Docs\n\n```mermaid\ngantt\n```\n")
         assertEquals(STALE, states("README.md", moved)["README-mermaid-1.svg"])
         assertEquals(CURRENT, states("README.md", moved.replace(now, old))["README-mermaid-2.svg"])
+        svg("README.rendered-mermaid-1.svg", "other")
         assertEquals(emptyMap<String, ExportCheck.State>(), states("README.rendered.md", markdown))
     }
 

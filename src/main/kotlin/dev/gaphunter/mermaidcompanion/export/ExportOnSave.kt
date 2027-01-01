@@ -21,7 +21,7 @@ import dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditor
 import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportCheck
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.ExportProfile
+import dev.gaphunter.mermaidcompanion.sync.ProjectExports
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
 import java.nio.file.Files
 import java.nio.file.Path
@@ -45,7 +45,7 @@ class ExportOnSave(private val project: Project) : Disposable {
     internal var newExporter: () -> DiagramExporter? = ::hiddenRenderer
 
     fun formats(file: VirtualFile): Set<ExportFormat> =
-        project.service<AutoSyncSettings>().enabledFormats(file.url) + ExportProfile.formatsFor(project, file)
+        project.service<AutoSyncSettings>().enabledFormats(file.url) + project.service<ProjectExports>().formatsFor(file)
 
     /**
      * Why [target] isn't written, or null when it can be. Whoever turns a format on for a file is asked before an

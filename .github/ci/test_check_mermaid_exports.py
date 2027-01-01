@@ -96,6 +96,9 @@ class RunTest(unittest.TestCase):
     def test_a_link_to_nowhere_does_not_stop_the_check(self):
         self.check({"flow.mmd": NOW, "flow.svg": svg(OLD)}, 1, "skipped  a.md", "stale    flow.svg", links=["a.md"])
 
+    def test_a_source_that_can_not_be_read_has_no_text(self):
+        self.assertIsNone(check.read_text(str(SCRIPT) + ".nowhere"))
+
     def test_the_profile_asks_for_exports(self):
         self.check({"docs/flow.mmd": NOW, THEME: SVG_WANTED}, 1, "missing  docs/flow.svg: docs/flow.mmd has no such export")
         self.check({"docs/flow.mmd": NOW, "docs/flow.svg": svg(NOW), THEME: SVG_WANTED}, 0, "1 exports up to date")
@@ -116,6 +119,7 @@ class RunTest(unittest.TestCase):
             ('{"exports": ', "not valid JSON"), (b'{"a":"\xf1"}', "not valid JSON"), ("[" * 30000, "not valid JSON"), ("[]", "must be a JSON object"),
             ('{"a": "' + "x" * 70000 + '"}', "larger than 64 KB"), ('{"exports": null}', '"exports"'), ('{"exports": {"formats": ["pdf"]}}', '"formats"'),
             ('{"exports": {"formats": ["svg"], "folders": ["../x"]}}', '"folders"'),
+            ('{"exports": {"formats": ["svg"], "folders": ["./"]}}', "folders inside the project"),
             ('{"exports": {"formats": ["svg"], "folders": ["dosc"]}}', "doesn't exist: dosc"),
         ]:
             with self.subTest(text[:60]):

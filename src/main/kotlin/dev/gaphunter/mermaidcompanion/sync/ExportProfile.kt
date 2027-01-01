@@ -1,9 +1,9 @@
 package dev.gaphunter.mermaidcompanion.sync
 
 import com.google.gson.JsonElement
+import com.intellij.openapi.components.Service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
-import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VfsUtilCore
 import com.intellij.openapi.vfs.VirtualFile
 import dev.gaphunter.mermaidcompanion.detection.MermaidFileDetector
@@ -27,8 +27,7 @@ data class ExportProfile(val formats: Set<ExportFormat>, val folders: List<Strin
 
     companion object {
         private const val NAME = ProjectTheme.FILE_NAME
-        private val NOTHING = Loaded(null, null)
-        private val READ = Key.create<Pair<Long, Loaded>>("dev.gaphunter.mermaidcompanion.exportProfile")
+        internal val NOTHING = Loaded(null, null)
 
         /** A file that isn't JSON at all is reported by [ProjectTheme], not twice. */
         fun parse(text: String): Loaded {
@@ -57,28 +56,34 @@ data class ExportProfile(val formats: Set<ExportFormat>, val folders: List<Strin
 
         private fun isInside(folder: String): Boolean =
             folder == "." || ('\\' !in folder && ':' !in folder && folder.trimEnd('/').split('/').none { it.isEmpty() || it == "." || it == ".." })
+    }
+}
 
-        /** Read again only when the file changes. */
-        fun load(project: Project): Loaded {
-            val file = ProjectTheme.find(project) ?: return NOTHING
-            val stamp = file.modificationStamp
-            file.getUserData(READ)?.let { (at, loaded) -> if (at == stamp) return loaded }
-            if (file.length > ProjectTheme.MAX_BYTES) return NOTHING // ProjectTheme says so
-            val loaded = try {
-                parse(String(file.contentsToByteArray(), Charsets.UTF_8))
-            } catch (e: IOException) {
-                return NOTHING
-            }
-            file.putUserData(READ, stamp to loaded)
-            return loaded
-        }
+/** What [project] asks for now. The file is read again only when it changes. */
+@Service(Service.Level.PROJECT)
+class ProjectExports(private val project: Project) {
+    private class Read(val file: VirtualFile, val stamp: Long, val loaded: ExportProfile.Loaded)
 
-        /** The formats the project wants for [file]; none without a license. */
-        fun formatsFor(project: Project, file: VirtualFile): Set<ExportFormat> {
-            if (!MermaidFileDetector.isMermaidFile(file.name) || !ProGate.isOpen()) return emptySet()
-            val profile = load(project).profile ?: return emptySet()
-            val path = project.guessProjectDir()?.let { VfsUtilCore.getRelativePath(file, it) } ?: return emptySet()
-            return if (profile.covers(path)) profile.formats else emptySet()
+    @Volatile
+    private var last: Read? = null
+
+    fun load(): ExportProfile.Loaded {
+        val file = ProjectTheme.find(project) ?: return ExportProfile.NOTHING
+        val stamp = file.modificationStamp
+        last?.let { if (it.file == file && it.stamp == stamp) return it.loaded }
+        if (file.length > ProjectTheme.MAX_BYTES) return ExportProfile.NOTHING // ProjectTheme says so
+        return try {
+            ExportProfile.parse(String(file.contentsToByteArray(), Charsets.UTF_8)).also { last = Read(file, stamp, it) }
+        } catch (e: IOException) {
+            ExportProfile.NOTHING
         }
+    }
+
+    /** The formats the project wants for [file]; none without a license. */
+    fun formatsFor(file: VirtualFile): Set<ExportFormat> {
+        if (!MermaidFileDetector.isMermaidFile(file.name) || !ProGate.isOpen()) return emptySet()
+        val profile = load().profile ?: return emptySet()
+        val path = project.guessProjectDir()?.let { VfsUtilCore.getRelativePath(file, it) } ?: return emptySet()
+        return if (profile.covers(path)) profile.formats else emptySet()
     }
 }

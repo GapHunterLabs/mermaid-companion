@@ -14,8 +14,8 @@ import dev.gaphunter.mermaidcompanion.licensing.ProGate
 import dev.gaphunter.mermaidcompanion.preview.ProjectTheme
 import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.ExportProfile
 import dev.gaphunter.mermaidcompanion.sync.ExportStamp
+import dev.gaphunter.mermaidcompanion.sync.ProjectExports
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Collections
@@ -124,7 +124,7 @@ class ExportOnSaveTest : HeavyPlatformTestCase() {
         for (answer in listOf(false, null)) {
             ProGate.licenseCheck = { answer }
             save(flow, "flowchart TD\n $answer\n")
-            assertEquals(emptySet<ExportFormat>(), ExportProfile.formatsFor(project, flow))
+            assertEquals(emptySet<ExportFormat>(), project.service<ProjectExports>().formatsFor(flow))
         }
         settle()
         assertEquals(0, created)
@@ -165,6 +165,23 @@ class ExportOnSaveTest : HeavyPlatformTestCase() {
         waitUntil("not all exported") { files.all { stampOf(it.name.replace(".mmd", ".svg")) == ExportStamp.of("flowchart TD\n ${it.name} 5\n") } }
     }
 
+    /** While a diagram is being drawn, only the last text that was saved waits for its turn. */
+    fun testATextThatWasReplacedWhileItWaitedIsNotDrawn() {
+        val flow = file("flow.mmd", "pie\n")
+        turnOn(flow)
+        val busy = CompletableFuture<ExportResult>()
+        service.newExporter = {
+            DiagramExporter { text, format -> if (drawn.isEmpty()) busy.also { drawn += "$format $text" } else exporter.export(text, format) }
+        }
+        service.onSaved(flow, "one")
+        waitUntil("not started") { drawn.size == 1 }
+        service.onSaved(flow, "two")
+        service.onSaved(flow, "three")
+        busy.complete(ExportResult.Svg("<svg></svg>", "one"))
+        waitUntil("the last text wasn't exported") { stampOf("flow.svg") == ExportStamp.of("three") }
+        assertEquals(listOf("SVG one", "SVG three"), drawn.toList())
+    }
+
     fun testTwoSourcesOfOneExportAreToldOnce() {
         val flow = file("flow.mmd", "flowchart TD\n A\n")
         file("flow.mermaid", "pie\n")
@@ -195,7 +212,7 @@ class ExportOnSaveTest : HeavyPlatformTestCase() {
         waitUntil("not exported") { stampOf("docs2/flow.svg") == ExportStamp.of("flowchart TD\n B\n") }
         file(ProjectTheme.FILE_NAME, """{"exports": {"formats": ["pdf"]}}""")
         assertEquals(emptySet<ExportFormat>(), service.formats(outside))
-        assertEquals("\"formats\" in .mermaid-theme.json must be a list with \"svg\", \"png\" or both; no export is made on its account", ExportProfile.load(project).problem)
+        assertEquals("\"formats\" in .mermaid-theme.json must be a list with \"svg\", \"png\" or both; no export is made on its account", project.service<ProjectExports>().load().problem)
     }
 
     /** Nobody was asked about overwriting, so an image that may not be an export stays. */
