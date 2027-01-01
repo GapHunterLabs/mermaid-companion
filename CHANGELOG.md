@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [2026.5.2]
+
 ### Fixed
 
 - **An IDE error when another Mermaid plugin is installed.** This plugin
@@ -297,7 +299,8 @@
   unmatched/mismatched node-shape brackets, and `subgraph` blocks missing
   their `end`.
 
-[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.2...HEAD
+[2026.5.2]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...2026.5.2
 [2026.5.1]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...2026.5.1
 [2026.5.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...2026.5.0
 [2026.4.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.3.0...2026.4.0
