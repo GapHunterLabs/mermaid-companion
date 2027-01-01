@@ -117,19 +117,12 @@ object ProjectTheme {
         val clean = text.removePrefix("\uFEFF")
         // Strict reading, like the page's JSON.parse: no unquoted names, comments or trailing data. Gson's
         // JsonParser.parseString is lenient and would accept text the page then ignores.
-        val root: JsonElement = try {
-            val reader = JsonReader(StringReader(clean))
-            val element = Gson().getAdapter(JsonElement::class.java).read(reader)
-            if (reader.peek() != JsonToken.END_DOCUMENT) return Loaded(null, "$FILE_NAME is not valid JSON and is ignored")
-            element ?: return Loaded(null, "$FILE_NAME is not valid JSON and is ignored")
-        } catch (e: IOException) {
-            return Loaded(null, "$FILE_NAME is not valid JSON and is ignored")
-        } catch (e: RuntimeException) { // JsonParseException, IllegalStateException, NumberFormatException
-            return Loaded(null, "$FILE_NAME is not valid JSON and is ignored")
-        }
+        val root = readStrict(clean) ?: return Loaded(null, "$FILE_NAME is not valid JSON and is ignored")
         if (!root.isJsonObject) return Loaded(null, "$FILE_NAME must be a JSON object and is ignored")
         val obj = root.asJsonObject
         val vars = obj.get("themeVariables")
+        // A file that only says which exports the project wants (see ExportProfile) is not a broken theme.
+        if (vars == null && obj.has("exports") && !obj.has("extends")) return Loaded(null, null)
         if (vars == null || !vars.isJsonObject) return Loaded(null, "$FILE_NAME has no \"themeVariables\" object and is ignored")
         val extends = obj.get("extends")
         val extendsProblem = when {
@@ -144,6 +137,16 @@ object ProjectTheme {
         val dropped = entries.size - usable
         val droppedProblem = if (dropped > 0) "$dropped theme variable(s) in $FILE_NAME are ignored: a name must be letters and digits, a value a short color, size, font or true/false" else null
         return Loaded(clean, listOfNotNull(extendsProblem, droppedProblem).joinToString("; ").ifEmpty { null })
+    }
+
+    /** [text] as one JSON value, or null when it isn't exactly that. */
+    internal fun readStrict(text: String): JsonElement? = try {
+        val reader = JsonReader(StringReader(text.removePrefix("\uFEFF")))
+        Gson().getAdapter(JsonElement::class.java).read(reader)?.takeIf { reader.peek() == JsonToken.END_DOCUMENT }
+    } catch (e: IOException) {
+        null
+    } catch (e: RuntimeException) { // JsonParseException, IllegalStateException, NumberFormatException
+        null
     }
 
     private fun usableValue(value: JsonElement): Boolean {

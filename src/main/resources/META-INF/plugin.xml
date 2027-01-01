@@ -28,6 +28,7 @@
         <p><b>Mermaid Companion Pro</b> (paid, with a free trial)</p>
         <ul>
           <li><b>Export every diagram at once:</b> all .mmd files and Markdown ```mermaid blocks of a folder to SVG or PNG, with optional Markdown copies that show the images instead of the code. A file is written only when it changes.</li>
+          <li><b>Stale exports, found:</b> when an exported image is behind its diagram, a line on top of the file names it and exports it again. A script added from the Tools menu fails a CI job for the same reason, with Python alone.</li>
           <li><b>Compare two versions of a diagram</b> side by side: with any branch, tag or commit, or with another file. Added, removed and changed nodes are outlined.</li>
           <li><b>Project theme:</b> colors and fonts for every diagram of the project in one <code>.mermaid-theme.json</code>, in the preview and in every export.</li>
           <li><b>Layout engine:</b> Dagre (the default), ELK or Layered. <b>Higher size limits:</b> up to 5,000 edges and 1,000,000 characters.</li>
@@ -35,7 +36,7 @@
           <li><b>13 diagram themes</b>, independent of the IDE theme: mermaid.js's ten (Default, Neutral, Forest, Dark, Neo, Redux and their variants) plus High Contrast, Blueprint and Monochrome, with text contrast of 10:1 or more. A theme set in the diagram itself always wins.</li>
           <li><b>Diagram looks:</b> Classic, Hand-Drawn and Neo. Hand-Drawn changes flowcharts, class, state and ER diagrams.</li>
           <li><b>PNG at 3x and with a transparent background</b>, for export, Export on Save and the clipboard.</li>
-          <li><b>Export on Save:</b> every save re-renders the diagram and rewrites its SVG and/or PNG next to the file. A diagram that fails to render leaves the previous export untouched, and an unchanged diagram leaves the file, and your Git history, alone (for gitGraph, give each commit an id: mermaid.js names commits without one at random). Sync Now and the last sync time are in the preview toolbar.</li>
+          <li><b>Export on Save:</b> every save re-renders the diagram and rewrites its SVG and/or PNG next to the file, with or without the preview open. Turn it on for a file, or for whole folders in <code>.mermaid-theme.json</code>. A diagram that fails to render leaves the previous export untouched, and an unchanged diagram leaves the file, and your Git history, alone (for gitGraph, give each commit an id: mermaid.js names commits without one at random). Sync Now and the last sync time are in the preview toolbar.</li>
         </ul>
         <p>Diagram themes were free before version 2026.2.0; any installation that ran 2026.2.0 or later before November 2, 2026 keeps them without a license. SVG export was free before version 2026.3.0; any installation that runs 2026.3.0 or later before November 9, 2026 keeps it without a license. Those installations get the new themes and the diagram looks too. PNG at 1x and 2x is free either way.</p>
         <p><a href="https://github.com/GapHunterLabs/mermaid-companion">Documentation</a> · <a href="https://github.com/GapHunterLabs/mermaid-companion/issues">Report an issue</a></p>
@@ -81,9 +82,17 @@
         <completion.contributor language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.completion.MermaidCompletionContributor"/>
         <annotator language="MermaidCompanion" implementationClass="dev.gaphunter.mermaidcompanion.highlighting.MermaidSyntaxAnnotator"/>
         <fileEditorProvider implementation="dev.gaphunter.mermaidcompanion.preview.MermaidPreviewFileEditorProvider"/>
+        <editorNotificationProvider implementation="dev.gaphunter.mermaidcompanion.export.StaleExportNotice"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.coexistence.CoexistenceStartupActivity"/>
         <postStartupActivity implementation="dev.gaphunter.mermaidcompanion.licensing.FirstSeenStartupActivity"/>
     </extensions>
+
+    <applicationListeners>
+        <listener class="dev.gaphunter.mermaidcompanion.export.StaleExportListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+        <listener class="dev.gaphunter.mermaidcompanion.export.ExportOnSaveListener"
+                  topic="com.intellij.openapi.fileEditor.FileDocumentManagerListener"/>
+    </applicationListeners>
 
     <actions>
         <action id="MermaidCompanion.CompareWithFile"
@@ -98,6 +107,12 @@
                 text="Export Mermaid Diagrams..."
                 description="Export every Mermaid file and Markdown mermaid block in the selection to SVG or PNG (Pro)">
             <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="MermaidCompanion.AddExportCheck"
+                class="dev.gaphunter.mermaidcompanion.export.AddExportCheckAction"
+                text="Add Mermaid Export Check for CI..."
+                description="Save a script that fails when an exported diagram is behind its source (Pro)">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action id="MermaidCompanion.OpenMarkdownBlockInPreview"

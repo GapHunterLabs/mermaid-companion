@@ -42,9 +42,11 @@ import com.intellij.util.Alarm
 import dev.gaphunter.mermaidcompanion.licensing.CheckLicense
 import dev.gaphunter.mermaidcompanion.licensing.ProGate
 import dev.gaphunter.mermaidcompanion.review.ReviewPrompt
+import dev.gaphunter.mermaidcompanion.export.ExportOnSave
 import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.SvgNormalizer
+import dev.gaphunter.mermaidcompanion.sync.ProjectExports
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import dev.gaphunter.mermaidcompanion.sync.SyncCoordinator
 import dev.gaphunter.mermaidcompanion.sync.SyncStatus
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
@@ -99,9 +101,13 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
 
     // Pro: keep SVG/PNG exports in step with the diagram on every save.
     private val settings = project.service<AutoSyncSettings>()
+    private val exportOnSave = project.service<ExportOnSave>()
+
+    /** Whether a save is exported from here; until the page is up, [ExportOnSave] does it. */
+    internal val exportsOnSave: Boolean get() = pageLoaded
     private var syncTimeout: Alarm? = null
     private val coordinator = SyncCoordinator(
-        enabledFormats = { settings.enabledFormats(file.url) },
+        enabledFormats = { exportOnSave.formats(file) },
         licensed = { ProGate.isOpen() },
         requestRender = { token -> renderCurrentDocument(token) },
         requestExport = { format ->
@@ -275,8 +281,10 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
         }
         js("window.gapHunterSetProjectTheme(`${MermaidJsEscaper.escapeForTemplateLiteral(loaded.json ?: "")}`);")
         // Say what's wrong once per change, never the file's content.
-        if (loaded.problem != null && loaded.problem != lastProjectThemeProblem) notify(loaded.problem, NotificationType.WARNING)
-        lastProjectThemeProblem = loaded.problem
+        val exportsProblem = if (ProGate.isOpen()) project.service<ProjectExports>().load().problem else null
+        val problem = listOfNotNull(loaded.problem, exportsProblem).joinToString("; ").ifEmpty { null }
+        if (problem != null && problem != lastProjectThemeProblem) notify(problem, NotificationType.WARNING)
+        lastProjectThemeProblem = problem
     }
 
     private fun js(code: String) {
@@ -299,14 +307,14 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
             // The page says "shown" only when a new diagram is on screen, so a render that fails doesn't count.
             BridgeMessage.Shown -> ReviewPrompt.recordHit(project)
             is BridgeMessage.Zoom -> zoomLabel.text = "${message.percent}%"
-            is BridgeMessage.Svg -> save("svg", message.markup.toByteArray(Charsets.UTF_8))
-            is BridgeMessage.Png -> save("png", message.bytes)
+            is BridgeMessage.Svg -> save("svg", ExportStamp.svgFile(message.markup, message.source))
+            is BridgeMessage.Png -> save("png", ExportStamp.pngFile(message.bytes, message.source))
             is BridgeMessage.Failure -> notify(message.message, NotificationType.WARNING)
             is BridgeMessage.Rendered -> coordinator.onRendered(message.token)
             is BridgeMessage.RenderFailed -> coordinator.onRenderFailed(message.token, message.message)
             is BridgeMessage.RenderSuperseded -> coordinator.onRenderSuperseded(message.token)
-            is BridgeMessage.SyncSvg -> coordinator.onExport(ExportFormat.SVG, SvgNormalizer.normalize(message.markup).toByteArray(Charsets.UTF_8))
-            is BridgeMessage.SyncPng -> coordinator.onExport(ExportFormat.PNG, message.bytes)
+            is BridgeMessage.SyncSvg -> coordinator.onExport(ExportFormat.SVG, ExportStamp.svgFile(message.markup, message.source))
+            is BridgeMessage.SyncPng -> coordinator.onExport(ExportFormat.PNG, ExportStamp.pngFile(message.bytes, message.source))
             is BridgeMessage.SyncFailure -> coordinator.onExportFailed(message.message)
             is BridgeMessage.CopySvg -> copyText(message.markup, "SVG markup copied to the clipboard.")
             is BridgeMessage.CopyPng -> copyPng(message.bytes)
@@ -331,12 +339,7 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
             val result = if (target == null) {
                 WriteResult.Failed("This file isn't on the local disk, so its exports can't be written next to it.")
             } else {
-                val other = SyncWriter.conflictingSource(target, file.name, format)
-                if (other != null) {
-                    WriteResult.Failed("$other exports to ${target.fileName} too. Rename one of the two to keep Export on Save writing it.")
-                } else {
-                    SyncWriter.write(target, bytes)
-                }
+                exportOnSave.refusal(file, format, target)?.let { WriteResult.Failed(it) } ?: SyncWriter.write(target, bytes)
             }
             ApplicationManager.getApplication().invokeLater {
                 if (project.isDisposed) return@invokeLater
@@ -519,7 +522,15 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
      * starts overwriting it on every save.
      */
     private inner class ExportOnSaveAction(private val format: ExportFormat) : ToggleAction(format.label) {
-        override fun isSelected(e: AnActionEvent): Boolean = settings.isEnabled(file.url, format)
+        override fun isSelected(e: AnActionEvent): Boolean = format in exportOnSave.formats(file)
+
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            // What the project asks for is changed in its file, not here.
+            val fromProject = !settings.isEnabled(file.url, format) && isSelected(e)
+            e.presentation.isEnabled = !fromProject
+            e.presentation.text = if (fromProject) "${format.label} (from ${ProjectTheme.FILE_NAME})" else format.label
+        }
 
         override fun setSelected(e: AnActionEvent, state: Boolean) {
             if (state) {

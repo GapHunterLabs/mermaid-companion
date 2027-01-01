@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Expect one diff in Git for each exported image.** The first time this
+  version writes an SVG or PNG you already had, the file changes even if
+  the diagram didn't: it gains a fingerprint of the diagram text, which
+  is what the new check for stale exports reads. The fingerprint doesn't
+  change what the image shows. It happens once per file. To have it all
+  in a single commit, run "Export Mermaid Diagrams..." on the folders
+  where you keep exports.
+- **Export on Save works without the Preview (Pro).** It no longer needs
+  the Preview tab to have been opened: a hidden page draws the diagram.
+
 ### Added
 
 - **Compare a diagram with any branch, tag or commit (Pro).** "Compare
@@ -15,6 +27,22 @@
   the whole diagram is shown as new; a file that had another name then counts
   as not being there. It uses the Git plugin and the Git executable of the
   IDE.
+- **Find the exports a diagram left behind (Pro).** When an SVG or PNG was
+  exported from an earlier version of a diagram, a line on top of the
+  `.mmd` or Markdown file names it, with a link that exports it again.
+  Nothing is drawn to know it: each exported file now carries a
+  fingerprint (SHA-256) of the text it was drawn from, never the text. An
+  export without a fingerprint can't be told, so nothing is said about it.
+- **The same check in CI (Pro).** Tools | "Add Mermaid Export Check for
+  CI..." saves `check_mermaid_exports.py`, a script that fails when an
+  export is behind its diagram. It needs Python 3.8 and nothing else.
+- **A project can ask for its exports (Pro).** With
+  `"exports": { "formats": ["svg"], "folders": ["docs"] }` in
+  `.mermaid-theme.json`, every `.mmd` and `.mermaid` file in those folders
+  is exported on save, and the check for CI also fails when one is
+  missing. An image without a fingerprint is never overwritten on the
+  project's account: export it once by hand, and it is kept up to date
+  from then on.
 
 ## [2026.5.2]
 

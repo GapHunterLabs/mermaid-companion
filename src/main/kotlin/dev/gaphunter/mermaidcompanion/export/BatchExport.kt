@@ -4,7 +4,7 @@ import dev.gaphunter.mermaidcompanion.detection.MermaidFileDetector
 import dev.gaphunter.mermaidcompanion.markdown.MarkdownMermaidBlocks
 import dev.gaphunter.mermaidcompanion.markdown.OpenMermaidBlockInPreviewAction
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.SvgNormalizer
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
 import dev.gaphunter.mermaidcompanion.sync.WriteResult
 import java.nio.file.Path
@@ -16,8 +16,9 @@ import java.util.concurrent.TimeoutException
 
 /** One diagram rendered to one format, or why it couldn't be. */
 sealed interface ExportResult {
-    class Svg(val markup: String) : ExportResult
-    class Png(val bytes: ByteArray) : ExportResult
+    /** [source] is the text the page drew it from; null when it didn't say. */
+    class Svg(val markup: String, val source: String? = null) : ExportResult
+    class Png(val bytes: ByteArray, val source: String? = null) : ExportResult
     data class Failed(val message: String) : ExportResult
 }
 
@@ -145,6 +146,12 @@ object BatchExport {
         return Plan(jobs.take(MAX_DIAGRAMS), copies, (jobs.size - MAX_DIAGRAMS).coerceAtLeast(0), collisions, copyImages)
     }
 
+    /** Draws again only [files], exports of [source]: nothing it doesn't export yet is created. */
+    fun planAgain(source: Source, files: Set<Path>): Plan {
+        val all = plan(listOf(source), Options(ExportFormat.entries.toSet(), markdownCopies = false))
+        return Plan(all.jobs.map { job -> job.copy(targets = job.targets.filterValues { it in files }) }.filter { it.targets.isNotEmpty() }, emptyMap())
+    }
+
     /**
      * [markdown] with each block whose index is in [images] replaced by an image link; a block that failed to
      * export keeps its code. [images] maps a block index to the file name of its image.
@@ -180,7 +187,8 @@ object BatchExport {
         }
     }
 
-    data class Summary(val written: Int, val unchanged: Int, val failures: List<String>, val cut: Int)
+    /** [notWritten]: the failures that are of the disk, not of a diagram. */
+    data class Summary(val written: Int, val unchanged: Int, val failures: List<String>, val cut: Int, val notWritten: List<String> = emptyList())
 
     /**
      * Runs [plan]: each job through [exporter] (one at a time, [timeoutSeconds] each), each result written with
@@ -190,6 +198,7 @@ object BatchExport {
         var written = 0
         var unchanged = 0
         val failures = ArrayList(plan.collisions)
+        val notWritten = ArrayList<String>()
         val exported = HashMap<Path, Boolean>()
         for ((i, job) in plan.jobs.withIndex()) {
             if (isCanceled()) break
@@ -206,8 +215,8 @@ object BatchExport {
                     return Summary(written, unchanged, failures + "export interrupted", plan.cut)
                 }
                 val bytes = when (result) {
-                    is ExportResult.Svg -> SvgNormalizer.normalize(result.markup).toByteArray(Charsets.UTF_8)
-                    is ExportResult.Png -> result.bytes
+                    is ExportResult.Svg -> ExportStamp.svgFile(result.markup, result.source)
+                    is ExportResult.Png -> ExportStamp.pngFile(result.bytes, result.source)
                     is ExportResult.Failed -> {
                         failures += "${job.origin} ${format.label}: ${result.message}"
                         null
@@ -221,7 +230,11 @@ object BatchExport {
                 when (val w = SyncWriter.write(target, bytes)) {
                     is WriteResult.Written -> { written++; exported[target] = true }
                     is WriteResult.Unchanged -> { unchanged++; exported[target] = true }
-                    is WriteResult.Failed -> { failures += "${job.origin}: ${w.message}"; exported[target] = false }
+                    is WriteResult.Failed -> {
+                        failures += "${job.origin}: ${w.message}"
+                        notWritten += w.message
+                        exported[target] = false
+                    }
                 }
             }
         }
@@ -248,6 +261,6 @@ object BatchExport {
                 }
             }
         }
-        return Summary(written, unchanged, failures, plan.cut)
+        return Summary(written, unchanged, failures, plan.cut, notWritten)
     }
 }

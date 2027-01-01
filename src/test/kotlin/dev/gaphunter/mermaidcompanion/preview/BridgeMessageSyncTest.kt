@@ -70,6 +70,30 @@ class BridgeMessageSyncTest {
     }
 
     @Test
+    fun `an exported file comes with the text it was drawn from`() {
+        val text = "flowchart TD\n  A@5@ --> B[\"<svg ñ\"]\n"
+        val head = "@${text.length}@$text"
+        assertEquals(BridgeMessage.SyncSvg("<svg/>", text), BridgeMessage.parse("syncsvg:$head<svg/>"))
+        assertEquals(BridgeMessage.Svg("<svg/>", text), BridgeMessage.parse("svg:$head<svg/>"))
+        assertEquals(text, (BridgeMessage.parse("syncpng:$head$pngBase64") as BridgeMessage.SyncPng).source)
+        val manual = BridgeMessage.parse("png:$head$pngBase64") as BridgeMessage.Png
+        assertEquals(text, manual.source)
+        assertArrayEquals(pngBytes, manual.bytes)
+        assertEquals(BridgeMessage.SyncSvg("<svg/>", ""), BridgeMessage.parse("syncsvg:@0@<svg/>"))
+        assertEquals("without it, the page didn't say", BridgeMessage.SyncSvg("<svg/>", null), BridgeMessage.parse("syncsvg:<svg/>"))
+    }
+
+    @Test
+    fun `a length that doesn't fit never passes for a file`() {
+        for (bad in listOf("@", "@@<svg/>", "@7@<svg/>", "@-1@<svg/>", "@1@<svg/>", "@99999999999@<svg/>", "@5", "@x@<svg/>", "@6@<svg/>")) {
+            assertTrue(bad, BridgeMessage.parse("syncsvg:$bad") is BridgeMessage.SyncFailure)
+            assertTrue(bad, BridgeMessage.parse("svg:$bad") is BridgeMessage.Failure)
+            assertTrue(bad, BridgeMessage.parse("syncpng:$bad") is BridgeMessage.SyncFailure)
+            assertTrue(bad, BridgeMessage.parse("png:$bad") is BridgeMessage.Failure)
+        }
+    }
+
+    @Test
     fun `manual exports keep their own messages`() {
         assertEquals(BridgeMessage.Svg("<svg/>"), BridgeMessage.parse("svg:<svg/>"))
         assertEquals(BridgeMessage.Failure("boom"), BridgeMessage.parse("error:boom"))

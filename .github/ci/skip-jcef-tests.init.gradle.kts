@@ -5,6 +5,7 @@ allprojects {
         filter {
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.export.DiagramRendererTest")
             excludeTestsMatching("dev.gaphunter.mermaidcompanion.compare.git.CompareWithRevisionDialogTest")
+            excludeTestsMatching("dev.gaphunter.mermaidcompanion.export.ExportOnSaveBrowserTest")
         }
     }
 }

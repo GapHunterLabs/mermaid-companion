@@ -35,8 +35,14 @@ other IDE setting, and are never sent anywhere.
 
 "Export Mermaid Diagrams" writes image files and Markdown copies next to the
 diagrams you select, in your project, and reads only the files you select.
-A project theme is read from `.mermaid-theme.json` at the project root.
-Neither is sent anywhere.
+A project theme, and the exports a project asks for, are read from
+`.mermaid-theme.json` at the project root. Neither is sent anywhere.
+
+Every SVG and PNG file the plugin exports carries a fingerprint (SHA-256) of
+the diagram text it was drawn from, so that an export left behind by its
+diagram can be found. The text can't be read back from it, but someone who
+already has the exact text can confirm that the image came from it. Images
+copied to the clipboard don't carry it.
 
 ## Network access
 

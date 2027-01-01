@@ -88,6 +88,10 @@ class BatchExportAction : DumbAwareAction() {
             notify(project, "No diagrams to export in the selection.$leftOut", NotificationType.INFORMATION)
             return
         }
+        run(project, plan, leftOut, found.tooLarge.isNotEmpty())
+    }
+
+    private fun run(project: Project, plan: BatchExport.Plan, leftOut: String, incomplete: Boolean) {
         val renderer = startRenderer(project) { DiagramRenderer(project, project) } ?: return
         object : Task.Backgroundable(project, "Exporting Mermaid diagrams", true) {
             override fun run(indicator: ProgressIndicator) {
@@ -102,12 +106,11 @@ class BatchExportAction : DumbAwareAction() {
                     indicator.fraction = i.toDouble() / plan.jobs.size
                     indicator.text2 = plan.jobs[i].origin
                 }
-                val dirs = (plan.jobs.flatMap { it.targets.values } + plan.markdownCopies.keys).mapNotNull { it.parent }.toSet()
-                LocalFileSystem.getInstance().refreshNioFiles(dirs, true, false, null)
+                tellTheIde(plan)
                 com.intellij.openapi.diagnostic.Logger.getInstance(BatchExportAction::class.java).info(
                     "Mermaid Companion: batch export: ${summary.written} written, ${summary.unchanged} unchanged, ${summary.failures.size} failed",
                 )
-                val type = if (summary.failures.isEmpty() && found.tooLarge.isEmpty()) NotificationType.INFORMATION else NotificationType.WARNING
+                val type = if (summary.failures.isEmpty() && !incomplete) NotificationType.INFORMATION else NotificationType.WARNING
                 notify(project, message(summary, indicator.isCanceled) + leftOut, type)
             }
 
@@ -196,6 +199,25 @@ class BatchExportAction : DumbAwareAction() {
     }
 
     companion object {
+        /** Exports only [files], exports of [source] that exist already, with progress and one notification at the end. */
+        internal fun exportAgain(project: Project, source: BatchExport.Source, files: Set<java.nio.file.Path>) {
+            if (!ProGate.isOpen()) {
+                CheckLicense.requestLicense("Keeping exports up to date is part of Mermaid Companion Pro.")
+                return
+            }
+            if (!DiagramRenderer.isSupported()) {
+                notify(project, "Diagrams can't be exported: this IDE build doesn't support JCEF.", NotificationType.WARNING)
+                return
+            }
+            BatchExportAction().run(project, BatchExport.planAgain(source, files), "", false)
+        }
+
+        /** The files were written outside the IDE's file system: it looks at their folders again. */
+        internal fun tellTheIde(plan: BatchExport.Plan) {
+            val dirs = (plan.jobs.flatMap { it.targets.values } + plan.markdownCopies.keys).mapNotNull { it.parent }.toSet()
+            LocalFileSystem.getInstance().refreshNioFiles(dirs, true, false, null)
+        }
+
         const val CANT_CREATE = "Diagrams can't be exported: the hidden preview couldn't be created."
 
         /** The hidden renderer, or null after logging and telling the user why it couldn't be built (never a silent stop). */

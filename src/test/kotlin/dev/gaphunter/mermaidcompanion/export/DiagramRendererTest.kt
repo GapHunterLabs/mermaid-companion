@@ -3,6 +3,7 @@ package dev.gaphunter.mermaidcompanion.export
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import org.junit.Assume
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
@@ -36,11 +37,17 @@ class DiagramRendererTest : BasePlatformTestCase() {
         val markup = (svg as ExportResult.Svg).markup
         assertTrue(markup.trimStart().startsWith("<svg"))
         assertTrue(markup.contains("Start") && markup.contains("Done"))
+        assertEquals("flowchart TD\n  start[Start] --> done[Done]\n", svg.source)
         val png = r.export("pie\n  \"a\" : 1\n  \"b\" : 2\n", ExportFormat.PNG).get(60, TimeUnit.SECONDS)
         assertTrue(png.toString(), png is ExportResult.Png)
         val bytes = (png as ExportResult.Png).bytes
         assertEquals(0x89.toByte(), bytes[0])
         assertEquals("PNG", String(bytes, 1, 3))
+        assertEquals("pie\n  \"a\" : 1\n  \"b\" : 2\n", png.source)
+        // The file that is written is still an image, and says which text it is from.
+        val file = ExportStamp.pngFile(bytes, png.source)
+        assertEquals(ExportStamp.of(png.source!!), ExportStamp.readPng(file))
+        assertNotNull(javax.imageio.ImageIO.read(file.inputStream()))
     }
 
     /** A broken diagram fails with mermaid's reason and the next one still exports. */

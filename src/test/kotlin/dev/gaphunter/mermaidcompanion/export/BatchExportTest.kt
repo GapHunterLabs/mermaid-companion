@@ -1,6 +1,7 @@
 package dev.gaphunter.mermaidcompanion.export
 
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,6 +45,22 @@ class BatchExportTest {
         assertTrue(Files.exists(dir().resolve("flow.svg")))
         // Normalized like Export on Save: the render id never leaks into the file.
         assertEquals("<svg id=\"mermaid-diagram\"><text>flowchart TD\n a</text></svg>", read("orders.svg"))
+    }
+
+    /** What the page says it drew is what the file is stamped with; without it there is no fingerprint to trust. */
+    @Test
+    fun eachFileSaysWhichTextItWasDrawnFrom() {
+        val image = java.io.ByteArrayOutputStream().also {
+            javax.imageio.ImageIO.write(java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", it)
+        }.toByteArray()
+        val exporter = DiagramExporter { text, format ->
+            CompletableFuture.completedFuture(if (format == ExportFormat.SVG) ExportResult.Svg("<svg id=\"gap-hunter-mermaid-svg-7\"></svg>", text) else ExportResult.Png(image, text))
+        }
+        val text = "flowchart TD\n a\n"
+        BatchExport.run(BatchExport.plan(listOf(source("orders.mmd", text)), BatchExport.Options(setOf(ExportFormat.SVG, ExportFormat.PNG), false)), exporter)
+        assertEquals(ExportStamp.of(text), ExportStamp.readSvg(read("orders.svg")))
+        assertTrue("the id is the stable one too", read("orders.svg").contains("id=\"mermaid-diagram\""))
+        assertEquals(ExportStamp.of(text), ExportStamp.readPng(Files.readAllBytes(dir().resolve("orders.png"))))
     }
 
     @Test

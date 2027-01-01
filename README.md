@@ -37,9 +37,10 @@ The preview needs the IDE's embedded browser (JCEF). Where it isn't available, t
 An optional paid tier, with a free trial on JetBrains Marketplace.
 
 - **Export on Save:** turn on SVG and/or PNG for a diagram, and each save writes `order-flow.svg` / `order-flow.png` next to `order-flow.mmd`. A diagram that doesn't render leaves the existing exports alone.
+- **Stale exports, found:** when an exported image is behind its diagram, a line on top of the file names it and exports it again with one click. `check_mermaid_exports.py`, which the Tools menu adds to your project, fails a CI job for the same reason, with Python alone.
 - **Export every diagram at once** from the Project view: each `.mmd` next to itself, each Markdown block as `<file>-mermaid-<n>.svg`, and optionally `<file>.rendered.md`, a copy of the document with images, for places that don't draw Mermaid (a PDF, a wiki). The summary lists what it couldn't do, by file.
 - **Compare two versions** of a diagram side by side: with any branch, tag or commit, or with another file. Added, removed and changed nodes are outlined.
-- **A project theme** in `.mermaid-theme.json`, so a team shares one look in the preview and in every export.
+- **A project theme** in `.mermaid-theme.json`, so a team shares one look in the preview and in every export. The same file can say which diagrams must have an export (below).
 - **SVG export and copy**, 13 diagram themes and 3 looks independent of the IDE theme, the layout engine (Dagre, ELK or Layered), higher size limits, and PNG at 3x or with a transparent background.
 
 ## How it behaves: evidence and limits
@@ -50,7 +51,19 @@ An optional paid tier, with a free trial on JetBrains Marketplace.
 - **Two files, one export.** `flow.mmd` and `flow.mermaid` both export to `flow.svg`. The batch export gives the file to the first one and names the other in its summary, and Export on Save writes neither and says which file is in the way.
 - **Network.** The plugin makes no network calls of its own, and the bundled mermaid.js is never fetched. The preview page also blocks every remote resource a diagram asks for (an image shape, an `<img>` in a label, a `url()` in `themeCSS`), so opening a diagram from someone else's repository never reaches the network. A remote image shows as missing.
 - **Size.** By default mermaid.js renders diagrams of up to 50,000 characters and flowcharts of up to 500 edges. A PNG, copied or exported, is limited to 40 million pixels: past that the message suggests 1x when it fits, and SVG (Pro) has no such limit. The batch export leaves out files over 1 MB and names them in its summary.
-- **Export on Save** runs once the file's Preview tab has been opened in the IDE session, because the preview is what renders the diagram.
+- **How a stale export is found.** Each exported file carries the SHA-256 of the diagram text it was drawn from: an attribute in an SVG, a text chunk in a PNG. Line breaks, trailing spaces and empty lines at the end don't count. An image you already had gains its fingerprint the next time it is exported, so its file changes once in Git.
+- **What the stale export check doesn't detect:**
+  - a change of theme, look, layout or mermaid.js version: the fingerprint is only of the diagram text;
+  - orphaned images: when you remove a mermaid block from a Markdown file, the image it left behind isn't reported;
+  - images without a fingerprint, from another tool or from a version before this check. The script for CI counts them as "can't be told", and they fail it only when the project asks for that export.
+- **Exports a project asks for.** Add this to `.mermaid-theme.json`:
+
+  ```json
+  { "exports": { "formats": ["svg"], "folders": ["docs"] } }
+  ```
+
+  Every `.mmd` and `.mermaid` file in those folders (the whole project without `folders`) is then exported on save for everyone with a Pro license, and the check for CI fails when an export is missing. Images without a fingerprint are never overwritten that way: export them once with "Export Mermaid Diagrams...".
+- **In GitHub Actions**, after the checkout: `- run: python3 .github/scripts/check_mermaid_exports.py`, with the path where you saved the script. It exits with 1 when something has to be exported again, and with 2 when it couldn't check.
 - **JetBrains's own Mermaid plugin** can be installed next to this one. You're asked once which editor should own `.mmd`/`.mermaid` files, and you can switch any time from the Tools menu.
 
 Details on what is stored and what is sent are in [PRIVACY.md](PRIVACY.md). How I test each part is in [docs/TESTING.md](docs/TESTING.md).
