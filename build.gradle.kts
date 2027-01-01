@@ -15,6 +15,8 @@ dependencies {
         intellijIdea("2025.2.6.2")
         // Optional at runtime (plugin.xml): ```mermaid blocks in Markdown files.
         bundledPlugin("org.intellij.plugins.markdown")
+        // Optional at runtime (plugin.xml): comparing a diagram with a branch or a revision.
+        bundledPlugin("Git4Idea")
         // Markdown injects code into ```fences from a module that needs IntelliLang, bundled and on in every real
         // IDE; tests have to load it themselves.
         testBundledPlugin("org.intellij.intelliLang")

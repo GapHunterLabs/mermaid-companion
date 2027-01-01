@@ -1,0 +1,12 @@
+<!-- Loaded only where the IDE's Git plugin is on. -->
+<idea-plugin>
+    <actions>
+        <action id="MermaidCompanion.CompareWithRevision"
+                class="dev.gaphunter.mermaidcompanion.compare.git.CompareDiagramWithRevisionAction"
+                text="Compare Diagram with Branch or Revision..."
+                description="Draw this diagram as it is in any branch, tag or commit next to the current one, with added, removed and changed nodes outlined (Pro)">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        </action>
+    </actions>
+</idea-plugin>

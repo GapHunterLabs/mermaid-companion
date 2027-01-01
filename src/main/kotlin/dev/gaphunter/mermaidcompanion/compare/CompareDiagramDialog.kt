@@ -1,97 +1,163 @@
 package dev.gaphunter.mermaidcompanion.compare
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.progress.util.BackgroundTaskUtil
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.DialogWrapper
-import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.ui.InputValidatorEx
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.util.text.StringUtil
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.ColoredListCellRenderer
+import com.intellij.ui.ComboboxSpeedSearch
 import com.intellij.ui.JBSplitter
-import com.intellij.ui.jcef.JBCefBrowser
+import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.components.ActionLink
+import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import dev.gaphunter.mermaidcompanion.export.DiagramRenderer
-import dev.gaphunter.mermaidcompanion.export.PreviewScripts
-import dev.gaphunter.mermaidcompanion.preview.MermaidBundle
-import dev.gaphunter.mermaidcompanion.preview.MermaidJsEscaper
-import dev.gaphunter.mermaidcompanion.preview.NavigationGuard
-import dev.gaphunter.mermaidcompanion.preview.PreviewPage
-import org.cef.browser.CefBrowser
-import org.cef.browser.CefFrame
-import org.cef.handler.CefLifeSpanHandlerAdapter
-import org.cef.handler.CefLoadHandlerAdapter
-import org.cef.handler.CefRequestHandlerAdapter
-import org.cef.network.CefRequest
 import java.awt.BorderLayout
 import java.awt.Dimension
+import java.awt.FlowLayout
 import javax.swing.Action
+import javax.swing.DefaultComboBoxModel
 import javax.swing.JComponent
-import javax.swing.JLabel
+import javax.swing.JList
 import javax.swing.JPanel
 
 /**
  * Pro: two versions of a diagram drawn side by side with the preview's own settings; on the older one removed nodes
  * are outlined in red (dashed) and changed ones in amber, on the newer one added nodes in green and changed ones in
- * amber. Zoom and pan work in each pane. Read only.
+ * amber. Zoom and pan work in each pane. Read only. With [revisions], a list on top changes the older version without
+ * closing the dialog.
  */
-class CompareDiagramDialog(
+class CompareDiagramDialog private constructor(
     private val project: Project,
-    private val before: String,
-    private val after: String,
-    private val beforeTitle: String,
+    private val first: ComparisonView?,
     private val afterTitle: String,
+    private val revisions: Revisions?,
 ) : DialogWrapper(project, true) {
 
-    private val diff = DiagramDiff.compare(before, after)
+    /** The versions of [file] that can be picked. */
+    private class Revisions(val file: VirtualFile, val source: GitRevisionSource, val list: List<Revision>)
+
+    private val status = plain(JBLabel())
+    private val beforePane = DiagramPane(project, disposable)
+    private val afterPane = DiagramPane(project, disposable)
+    private val comparison = revisions?.let { r ->
+        RevisionComparison(r.file.name, r.source::read, { textOf(r.file).orEmpty() }, ::background, ::ui, ::show)
+    }
 
     init {
         title = "Compare Diagram"
         isModal = false
         init()
-        thisLogger().info("Mermaid Companion: compare: ${DiagramDiff.summary(diff)}")
+        if (first != null) show(first)
+        val initial = revisions?.let { GitRevisionSource.initial(it.list) }
+        if (initial != null) comparison?.select(initial)
     }
 
     override fun createActions(): Array<Action> = arrayOf(okAction.apply { putValue(Action.NAME, "Close") })
 
     override fun createCenterPanel(): JComponent {
         val splitter = JBSplitter(false, 0.5f).apply {
-            firstComponent = pane(beforeTitle, before, DiagramDiff.beforeMarks(diff))
-            secondComponent = pane(afterTitle, after, DiagramDiff.afterMarks(diff))
+            firstComponent = beforePane
+            secondComponent = afterPane
         }
         return JPanel(BorderLayout()).apply {
             preferredSize = Dimension(JBUI.scale(1100), JBUI.scale(650))
-            add(JLabel(DiagramDiff.summary(diff)).apply { border = JBUI.Borders.empty(4, 6) }, BorderLayout.NORTH)
+            add(top(), BorderLayout.NORTH)
             add(splitter, BorderLayout.CENTER)
         }
     }
 
-    private fun pane(title: String, text: String, marks: String): JComponent {
-        val browser = JBCefBrowser()
-        Disposer.register(disposable, browser)
-        var loaded = false
-        browser.jbCefClient.addRequestHandler(object : CefRequestHandlerAdapter() {
-            override fun onBeforeBrowse(b: CefBrowser?, frame: CefFrame?, request: CefRequest?, userGesture: Boolean, isRedirect: Boolean): Boolean = loaded
-        }, browser.cefBrowser)
-        browser.jbCefClient.addLifeSpanHandler(object : CefLifeSpanHandlerAdapter() {
-            override fun onBeforePopup(b: CefBrowser?, frame: CefFrame?, targetUrl: String?, targetFrameName: String?): Boolean =
-                NavigationGuard.cancelPopup(targetUrl)
-        }, browser.cefBrowser)
-        browser.jbCefClient.addLoadHandler(object : CefLoadHandlerAdapter() {
-            override fun onLoadEnd(cefBrowser: CefBrowser, frame: CefFrame, httpStatusCode: Int) {
-                if (!frame.isMain || loaded) return
-                loaded = true
-                val statements = PreviewScripts.settings(project) + listOf(
-                    "window.gapHunterSetMarks(`${MermaidJsEscaper.escapeForTemplateLiteral(marks)}`);",
-                    "window.gapHunterRender(`${MermaidJsEscaper.escapeForTemplateLiteral(text)}`);",
-                )
-                for (s in statements) cefBrowser.executeJavaScript(s, cefBrowser.url, 0)
-            }
-        }, browser.cefBrowser)
-        ApplicationManager.getApplication().executeOnPooledThread {
-            val html = PreviewPage.html(MermaidBundle.scriptContent, PreviewPage.companionScript)
-            ApplicationManager.getApplication().invokeLater { if (!Disposer.isDisposed(disposable)) browser.loadHTML(html) }
+    private fun top(): JComponent {
+        status.border = JBUI.Borders.empty(4, 6)
+        if (revisions == null) return status
+        val model = DefaultComboBoxModel(revisions.list.toTypedArray())
+        model.selectedItem = GitRevisionSource.initial(revisions.list)
+        val combo = ComboBox(model).apply {
+            renderer = RevisionRenderer()
+            maximumRowCount = 20
+            accessibleContext.accessibleName = "Compare with"
         }
-        return JPanel(BorderLayout()).apply {
-            add(JLabel(title).apply { border = JBUI.Borders.empty(2, 6) }, BorderLayout.NORTH)
-            add(browser.component, BorderLayout.CENTER)
+        ComboboxSpeedSearch.installSpeedSearch(combo) { it.label }
+        combo.addActionListener { (combo.selectedItem as? Revision)?.let { comparison?.select(it) } }
+        // Git may take long to find the commits of a file in a large repository: they join the list when they arrive.
+        background {
+            val commits = revisions.source.history()
+            ui { commits.forEach { if (model.getIndexOf(it) < 0) model.addElement(it) } }
+        }
+        val other = ActionLink("Other Revision...") {
+            askForRevision { found ->
+                if (model.getIndexOf(found) < 0) model.insertElementAt(found, 0)
+                combo.selectedItem = found
+            }
+        }
+        return JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(8), JBUI.scale(2))).apply {
+            add(JBLabel("Compare with:").apply { labelFor = combo })
+            add(combo)
+            add(other)
+            add(status)
+        }
+    }
+
+    private fun askForRevision(found: (Revision) -> Unit) {
+        val source = revisions?.source ?: return
+        val typed = Messages.showInputDialog(
+            project, "Branch, tag or commit (for example v1.2 or HEAD~3):", "Compare with Revision", null, "",
+            object : InputValidatorEx {
+                override fun getErrorText(inputString: String): String? = GitRevisionSource.problemWith(inputString.trim())
+            },
+        ) ?: return
+        background {
+            val revision = source.find(typed)
+            ui {
+                if (revision != null) found(revision)
+                else status.text = "This repository has no branch, tag or commit with that name."
+            }
+        }
+    }
+
+    private fun show(view: ComparisonView) {
+        status.text = view.status
+        when (view) {
+            is ComparisonView.Reading -> Unit
+            is ComparisonView.Diagrams -> {
+                beforePane.diagram(view.beforeTitle, view.before, DiagramDiff.beforeMarks(view.diff))
+                afterPane.diagram(afterTitle, view.after, DiagramDiff.afterMarks(view.diff))
+            }
+            is ComparisonView.OnlyAfter -> {
+                beforePane.message(view.beforeTitle, view.message)
+                afterPane.diagram(afterTitle, view.after, DiagramDiff.afterMarks(view.diff))
+            }
+        }
+        if (view !is ComparisonView.Reading) thisLogger().info("Mermaid Companion: compare: ${view.status}")
+    }
+
+    private fun background(work: () -> Unit) {
+        BackgroundTaskUtil.executeOnPooledThread(disposable) { work() }
+    }
+
+    private fun ui(work: () -> Unit) = ApplicationManager.getApplication().invokeLater(
+        { if (!isDisposed) work() }, ModalityState.any(),
+    )
+
+    private class RevisionRenderer : ColoredListCellRenderer<Revision>() {
+        override fun customizeCellRenderer(list: JList<out Revision>, value: Revision?, index: Int, selected: Boolean, hasFocus: Boolean) {
+            if (value == null) return
+            icon = when (value.kind) {
+                Revision.Kind.LAST_COMMIT, Revision.Kind.COMMIT -> AllIcons.Vcs.CommitNode
+                Revision.Kind.BRANCH, Revision.Kind.REMOTE_BRANCH -> AllIcons.Vcs.Branch
+                Revision.Kind.TAG -> AllIcons.Nodes.Bookmark
+            }
+            append(StringUtil.shortenTextWithEllipsis(value.label, 60, 20))
+            val detail = if (value.current) "current branch" else value.detail
+            if (detail.isNotEmpty()) append("  " + StringUtil.shortenTextWithEllipsis(detail, 60, 0), SimpleTextAttributes.GRAYED_ATTRIBUTES)
         }
     }
 
@@ -104,11 +170,23 @@ class CompareDiagramDialog(
 
         /** Shows the two versions side by side, or says why it can't where JCEF isn't available. */
         fun open(project: Project, before: String, after: String, beforeTitle: String, afterTitle: String) {
-            if (!jcefSupported()) {
-                thisLogger().info("Mermaid Companion: compare not opened, JCEF isn't supported")
-                return notify(project, NO_JCEF)
-            }
-            CompareDiagramDialog(project, before, after, beforeTitle, afterTitle).show()
+            if (!canDraw(project)) return
+            val diff = DiagramDiff.compare(before, after)
+            val view = ComparisonView.Diagrams(DiagramDiff.summary(diff), beforeTitle, before, after, diff)
+            CompareDiagramDialog(project, view, afterTitle, null).show()
+        }
+
+        /** Shows [file] as it is now next to a version of it that is picked in the dialog. */
+        fun open(project: Project, file: VirtualFile, source: GitRevisionSource, revisions: List<Revision>) {
+            if (!canDraw(project)) return
+            CompareDiagramDialog(project, null, "${file.name} (now)", Revisions(file, source, revisions)).show()
+        }
+
+        private fun canDraw(project: Project): Boolean {
+            if (jcefSupported()) return true
+            thisLogger().info("Mermaid Companion: compare not opened, JCEF isn't supported")
+            notify(project, NO_JCEF)
+            return false
         }
     }
 }
