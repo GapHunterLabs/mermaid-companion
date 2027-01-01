@@ -342,6 +342,34 @@ class PreviewProtocolTest {
                 await tick();
                 assert.strictEqual(page.shown(), 5, 'going back to an earlier text');
 
+                // Compare Diagram empties the page between two versions: a version that doesn't draw never leaves the
+                // previous one on screen, and a render that was still running doesn't come back.
+                page = loadPage();
+                page.root.gapHunterSetMarks('{"A":"added"}');
+                page.root.gapHunterRender('graph TD\nA-->B');
+                page.pending[0].resolve(okSvg('version one'));
+                await tick();
+                assert.ok(page.els.stage.innerHTML.indexOf('version one') >= 0);
+                page.root.gapHunterRender('graph TD\nA-->Late');
+                page.root.gapHunterClear();
+                assert.strictEqual(page.els.stage.innerHTML, '', 'nothing is left of the version before');
+                page.pending[1].resolve(okSvg('late'));
+                await tick();
+                assert.strictEqual(page.els.stage.innerHTML, '', 'a render that was running is dropped');
+                page.root.gapHunterSetMarks('{"B":"removed"}');
+                assert.strictEqual(page.pending.length, 2, 'there is no diagram to draw again');
+                page.root.gapHunterRender('graph TD\nA--');
+                page.pending[2].reject(new Error('Parse error'));
+                await tick();
+                assert.strictEqual(page.els.stage.innerHTML, '', 'a version that does not draw shows no diagram');
+                assert.ok(page.els.error.textContent.indexOf('Diagram error') === 0, 'and says why');
+                page.root.gapHunterClear();
+                assert.strictEqual(page.els.error.textContent, '', 'the error goes with its version');
+                page.root.gapHunterRender('graph TD\nA-->B');
+                page.pending[3].resolve(okSvg('version two'));
+                await tick();
+                assert.ok(page.els.stage.innerHTML.indexOf('version two') >= 0);
+
                 console.log('ALL OK');
             })().catch((e) => { console.log(e && e.stack || e); process.exit(1); });
         """.trimIndent()

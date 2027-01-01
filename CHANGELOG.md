@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Compare a diagram with any branch, tag or commit (Pro).** "Compare
+  Diagram with Branch or Revision..." draws the two versions side by side,
+  with a list of the branches, the tags and the last commits of the file.
+  Pick another one and it is drawn in the same dialog, with added, removed
+  and changed nodes outlined. "Other Revision..." takes any name Git knows,
+  such as `v1.2` or `HEAD~3`. When the file isn't in the version you pick,
+  the whole diagram is shown as new; a file that had another name then counts
+  as not being there. It uses the Git plugin and the Git executable of the
+  IDE.
+
 ## [2026.5.2]
 
 ### Fixed

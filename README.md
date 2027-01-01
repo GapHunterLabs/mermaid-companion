@@ -38,7 +38,7 @@ An optional paid tier, with a free trial on JetBrains Marketplace.
 
 - **Export on Save:** turn on SVG and/or PNG for a diagram, and each save writes `order-flow.svg` / `order-flow.png` next to `order-flow.mmd`. A diagram that doesn't render leaves the existing exports alone.
 - **Export every diagram at once** from the Project view: each `.mmd` next to itself, each Markdown block as `<file>-mermaid-<n>.svg`, and optionally `<file>.rendered.md`, a copy of the document with images, for places that don't draw Mermaid (a PDF, a wiki). The summary lists what it couldn't do, by file.
-- **Compare two versions** of a diagram side by side, with the last commit or another file, with added, removed and changed nodes outlined.
+- **Compare two versions** of a diagram side by side: with any branch, tag or commit, or with another file. Added, removed and changed nodes are outlined.
 - **A project theme** in `.mermaid-theme.json`, so a team shares one look in the preview and in every export.
 - **SVG export and copy**, 13 diagram themes and 3 looks independent of the IDE theme, the layout engine (Dagre, ELK or Layered), higher size limits, and PNG at 3x or with a transparent background.
 

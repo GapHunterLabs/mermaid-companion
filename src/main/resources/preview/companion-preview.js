@@ -749,6 +749,20 @@
         }
     }
 
+    /*
+     * Compare Diagram (Pro): empties the page before another version is drawn in it, so a version that fails to draw
+     * doesn't leave the previous one on screen. A render still running is dropped, and the next one is fitted again.
+     */
+    root.gapHunterClear = function () {
+        ++renderSeq;
+        lastText = null;
+        lastGoodText = null;
+        marks = {};
+        hasFitted = false;
+        stage.innerHTML = '';
+        setError(null);
+    };
+
     /* Compare Diagram (Pro): which nodes to outline, as JSON { name: kind }; '' clears. */
     root.gapHunterSetMarks = function (json) {
         marks = parseMarks(json);
