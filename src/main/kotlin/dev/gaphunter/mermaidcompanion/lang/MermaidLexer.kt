@@ -8,13 +8,10 @@ import com.intellij.psi.tree.IElementType
  * flowchart/sequence/class diagrams: `%% comments`, double-quoted strings,
  * node-shape delimiters (`[]`, `()`, `{}`), edges/arrows, and identifiers.
  *
- * The bug this whole plugin exists to fix (see README "Why it exists")
- * is a competitor flagging valid non-ASCII identifiers and valid quoted
- * labels as errors. The fix lives here, structurally, not as a special
- * case: [scanIdentifier] uses [Char.isLetterOrDigit], which is
- * Unicode-aware, and never applies an ASCII-only character class to
- * identifiers or label text anywhere in this lexer. There is no separate
- * "is this identifier valid" character-class check to get wrong.
+ * Identifiers and labels in any language are valid: [scanIdentifier]
+ * uses [Char.isLetterOrDigit], which is Unicode-aware, and nothing in
+ * this lexer applies an ASCII-only character class to an identifier or
+ * to the text of a label.
  */
 class MermaidLexer : LexerBase() {
 

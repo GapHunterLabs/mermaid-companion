@@ -13,17 +13,12 @@ data class MermaidIssue(val offset: Int, val length: Int, val message: String)
  * `id[(cylinder)]` are never flagged), and `subgraph` blocks missing
  * their `end`.
  *
- * This is the direct fix for the cited competitor bug ("shows false
- * warnings for valid non-ASCII subgraph identifiers... shows false
- * errors for valid node shapes where the node contains non-ASCII
- * characters"): this checker never inspects the *characters inside* an
- * identifier or a label at all -- it only tracks token TYPES (bracket
- * kinds, string termination) from [MermaidLexer], which already lexes
- * identifiers with [Char.isLetterOrDigit] (Unicode-aware). There is no
- * ASCII-only regex anywhere in this path for the bug to hide in. See
- * MermaidSyntaxCheckerTest for fixtures reproducing the exact reported
- * cases (`subgraph á`, quoted labels with escaped quotes) and asserting
- * zero issues.
+ * Identifiers and labels in any language are valid. This checker never
+ * looks at the *characters inside* them: it only tracks token TYPES
+ * (bracket kinds, string termination) from [MermaidLexer], which lexes
+ * identifiers with [Char.isLetterOrDigit] (Unicode-aware). See
+ * MermaidSyntaxCheckerTest for the cases (`subgraph á`, quoted labels
+ * with escaped quotes) that must give zero issues.
  *
  * The rules depend on the diagram type, read from the first statement
  * (after front matter, comments and directives), because the same
