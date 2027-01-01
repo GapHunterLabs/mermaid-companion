@@ -49,7 +49,7 @@ jobs:
 
       - name: Test summary
         if: ${{ always() }}
-        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest --must-not-run CompareWithRevisionDialogTest --must-not-run ExportOnSaveBrowserTest
+        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest --must-not-run CompareWithRevisionDialogTest --must-not-run ExportOnSaveBrowserTest --must-not-run DiagramCheckBrowserTest
 
       - name: Upload test reports
         if: ${{ failure() }}
