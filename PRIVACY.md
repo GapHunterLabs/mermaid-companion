@@ -61,6 +61,11 @@ your local repository; with a centralized system such as Subversion or
 Perforce the IDE may fetch it from your own server, the same way it does
 for any diff. The plugin itself makes no network call.
 
+"Compare Diagram with Branch or Revision" runs the Git executable set in your
+IDE, on your local repository and only with commands that read. In a partial
+clone, Git may download the version you pick from your own remote, as it does
+for any diff. The IDE doesn't run Git in a project opened in Safe Mode.
+
 ## Error reports (only if you send them)
 
 Mermaid Companion registers the IDE's standard JetBrains Marketplace error
