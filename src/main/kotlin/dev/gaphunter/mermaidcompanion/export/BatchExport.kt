@@ -4,7 +4,7 @@ import dev.gaphunter.mermaidcompanion.detection.MermaidFileDetector
 import dev.gaphunter.mermaidcompanion.markdown.MarkdownMermaidBlocks
 import dev.gaphunter.mermaidcompanion.markdown.OpenMermaidBlockInPreviewAction
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.SvgNormalizer
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
 import dev.gaphunter.mermaidcompanion.sync.WriteResult
 import java.nio.file.Path
@@ -16,8 +16,9 @@ import java.util.concurrent.TimeoutException
 
 /** One diagram rendered to one format, or why it couldn't be. */
 sealed interface ExportResult {
-    class Svg(val markup: String) : ExportResult
-    class Png(val bytes: ByteArray) : ExportResult
+    /** [source] is the text the page drew it from; null when it didn't say. */
+    class Svg(val markup: String, val source: String? = null) : ExportResult
+    class Png(val bytes: ByteArray, val source: String? = null) : ExportResult
     data class Failed(val message: String) : ExportResult
 }
 
@@ -206,8 +207,8 @@ object BatchExport {
                     return Summary(written, unchanged, failures + "export interrupted", plan.cut)
                 }
                 val bytes = when (result) {
-                    is ExportResult.Svg -> SvgNormalizer.normalize(result.markup).toByteArray(Charsets.UTF_8)
-                    is ExportResult.Png -> result.bytes
+                    is ExportResult.Svg -> ExportStamp.svgFile(result.markup, result.source)
+                    is ExportResult.Png -> ExportStamp.pngFile(result.bytes, result.source)
                     is ExportResult.Failed -> {
                         failures += "${job.origin} ${format.label}: ${result.message}"
                         null

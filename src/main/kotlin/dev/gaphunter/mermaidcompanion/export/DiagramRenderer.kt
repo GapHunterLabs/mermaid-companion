@@ -123,8 +123,8 @@ class DiagramRenderer(private val project: Project, parent: Disposable) : Diagra
             }
             is BridgeMessage.RenderFailed -> if (message.token == current.token) finish(current, ExportResult.Failed(message.message))
             is BridgeMessage.RenderSuperseded -> if (message.token == current.token) finish(current, ExportResult.Failed("render superseded"))
-            is BridgeMessage.SyncSvg -> finish(current, ExportResult.Svg(message.markup))
-            is BridgeMessage.SyncPng -> finish(current, ExportResult.Png(message.bytes))
+            is BridgeMessage.SyncSvg -> finish(current, ExportResult.Svg(message.markup, message.source))
+            is BridgeMessage.SyncPng -> finish(current, ExportResult.Png(message.bytes, message.source))
             is BridgeMessage.SyncFailure -> finish(current, ExportResult.Failed(message.message))
             else -> Unit
         }

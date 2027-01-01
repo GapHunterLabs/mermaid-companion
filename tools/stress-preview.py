@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     b = pw.chromium.launch()
     page = b.new_page(viewport={"width": 1280, "height": 800})
     page.set_content(html)
-    page.evaluate("window.__msgs = []; window.gapHunterBridge = function (p) { window.__msgs.push(p); };")
+    page.evaluate("window.__msgs = []; window.gapHunterBridge = (p) => { const s = /^(\\w+:)@(\\d+)@/.exec(p); window.__msgs.push(s ? s[1] + p.slice(s[0].length + Number(s[2])) : p); };")
     token = 0
     for name, text in cases:
         token += 1

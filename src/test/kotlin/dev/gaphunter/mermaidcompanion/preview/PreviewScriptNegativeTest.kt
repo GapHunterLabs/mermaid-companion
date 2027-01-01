@@ -269,7 +269,7 @@ class PreviewScriptNegativeTest {
         await flush();
         pg.sandbox.gapHunterExportPng('sync');
         await flush();
-        assert.ok(pg.sent.includes('syncpng:AAAA'), pg.sent.join());
+        assert.ok(pg.sent.includes('syncpng:@21@flowchart LR\n A --> BAAAA'), pg.sent.join());
         assert.strictEqual(pg.images.length, 1);
         """,
     )
@@ -287,7 +287,7 @@ class PreviewScriptNegativeTest {
         pg.sent.length = 0;
         pg.sandbox.gapHunterExportPng('sync', { scale: 1 });
         await flush();
-        assert.ok(pg.sent.includes('syncpng:AAAA'), pg.sent.join());
+        assert.ok(pg.sent.includes('syncpng:@21@flowchart LR\n A --> BAAAA'), pg.sent.join());
         assert.strictEqual(pg.images.length, 1, '25 million pixels at 1x');
         """,
     )
@@ -394,7 +394,7 @@ class PreviewScriptNegativeTest {
         pg.sandbox.gapHunterExportPng('sync');
         await flush();
         same(pg.canvases.map((c) => c.fills), [0, 1, 1]);
-        assert.strictEqual(pg.sent.filter((m) => m === 'syncpng:AAAA').length, 3, pg.sent.join());
+        assert.strictEqual(pg.sent.filter((m) => m === 'syncpng:@21@flowchart LR\n A --> BAAAA').length, 3, pg.sent.join());
         """,
     )
 

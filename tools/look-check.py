@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width": 1200, "height": 900})
     page.set_content(html)
-    page.evaluate("window.__m = []; window.gapHunterBridge = (p) => window.__m.push(p);")
+    page.evaluate("window.__m = []; window.gapHunterBridge = (p) => { const s = /^(\\w+:)@(\\d+)@/.exec(p); window.__m.push(s ? s[1] + p.slice(s[0].length + Number(s[2])) : p); };")
     token = 0
     drawn = {}
     for look in ("classic", "handDrawn", "neo", "no-such-look"):

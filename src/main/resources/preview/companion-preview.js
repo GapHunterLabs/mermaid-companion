@@ -429,6 +429,15 @@
         send(exportPrefix(mode) + kind + ':' + payload);
     }
 
+    /*
+     * An exported file, with the text it was drawn from in front (`@<length>@<text>`): the plugin leaves that
+     * text's fingerprint in the file. Only the page knows it, since it exports the last diagram that rendered
+     * and not what the editor holds now. The clipboard gets the bare file.
+     */
+    function outFile(mode, kind, payload, source) {
+        out(mode, kind, mode === 'copy' ? payload : '@' + source.length + '@' + source + payload);
+    }
+
     function apply() {
         stage.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.scale + ')';
         send('zoom:' + Math.round(view.scale * 100));
@@ -846,7 +855,7 @@
                 out(mode, 'error', 'SVG export failed: mermaid.js returned no SVG.');
                 return;
             }
-            out(mode, 'svg', serialize(svg));
+            outFile(mode, 'svg', serialize(svg), text);
         }).catch(function (err) {
             out(mode, 'error', 'SVG export failed: ' + errorText(err));
         });
@@ -902,7 +911,7 @@
                         out(mode, 'error', tooLargeForPng(w, h, png.scale));
                         return;
                     }
-                    out(mode, 'png', data);
+                    outFile(mode, 'png', data, text);
                 } catch (e) {
                     out(mode, 'error', 'PNG export isn\'t possible for this diagram type (' + e.name + ') -- export SVG instead.');
                 }

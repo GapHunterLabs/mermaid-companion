@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch()
     page = browser.new_page(viewport={"width": 1280, "height": 800})
     page.set_content(html)
-    page.evaluate("window.__msgs = []; window.gapHunterBridge = function (p) { window.__msgs.push(p); };")
+    page.evaluate("window.__msgs = []; window.gapHunterBridge = (p) => { const s = /^(\\w+:)@(\\d+)@/.exec(p); window.__msgs.push(s ? s[1] + p.slice(s[0].length + Number(s[2])) : p); };")
     state = {"token": 0}
 
     def render(text):

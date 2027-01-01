@@ -184,8 +184,9 @@ class PreviewProtocolTest {
                 await tick();
                 const exported = page.messages();
                 assert.strictEqual(exported.length, 2);
-                assert.ok(exported[0].indexOf('syncsvg:<svg') === 0, exported[0]);
-                assert.ok(exported[1].indexOf('svg:<svg') === 0, exported[1]);
+                const drawn = '@14@graph TD\nA-->B';
+                assert.ok(exported[0].indexOf('syncsvg:' + drawn + '<svg') === 0, exported[0]);
+                assert.ok(exported[1].indexOf('svg:' + drawn + '<svg') === 0, exported[1]);
                 assert.ok(exported[0].indexOf('diagram') > 0);
 
                 // 6. Nothing rendered yet: both kinds say so, each in its own kind.
@@ -228,6 +229,11 @@ class PreviewProtocolTest {
                 await tick();
                 assert.deepStrictEqual(page.frames.map((f) => f.pending[0].text), ['graph TD\nA-->Good', 'graph TD\nA-->Good']);
                 assert.ok(page.frames.every((f) => f.pending[0].id === 'mermaid-diagram'), 'the export id is the stable one');
+                page.clear();
+                page.frames[0].pending[0].resolve(okSvg('good'));
+                await tick();
+                // It says the text it drew, not the broken one the editor holds.
+                assert.ok(page.messages()[0].indexOf('syncsvg:@17@graph TD\nA-->Good<svg') === 0, page.messages().join(' | '));
 
                 // 9. The export's page is removed whether its render succeeds or fails; a failure says why, in its kind.
                 page = loadPage();
@@ -245,7 +251,7 @@ class PreviewProtocolTest {
                 assert.ok(page.frames.every((f) => f.parentNode === null), 'every export page is removed');
                 const nine = page.messages();
                 assert.ok(nine.includes('syncerror:SVG export failed: boom second line'), nine.join(' | '));
-                assert.ok(nine.some((m) => m.indexOf('svg:<svg') === 0), nine.join(' | '));
+                assert.ok(nine.some((m) => m.indexOf('svg:@14@graph TD\nA-->B<svg') === 0), nine.join(' | '));
 
                 // 10. Without the bundled script, an export fails with a reason and opens nothing.
                 page = loadPage({ noLib: true });

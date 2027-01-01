@@ -8,8 +8,9 @@ import java.util.Base64
  * so nothing half-formed ever reaches the file system.
  */
 sealed interface BridgeMessage {
-    data class Svg(val markup: String) : BridgeMessage
-    class Png(val bytes: ByteArray) : BridgeMessage
+    /** [source] is the text the page drew it from; null when the page didn't say. */
+    data class Svg(val markup: String, val source: String? = null) : BridgeMessage
+    class Png(val bytes: ByteArray, val source: String? = null) : BridgeMessage
     data class Failure(val message: String) : BridgeMessage
     data class Zoom(val percent: Int) : BridgeMessage
 
@@ -26,8 +27,8 @@ sealed interface BridgeMessage {
     data class RenderSuperseded(val token: Int) : BridgeMessage
 
     /** Exports the plugin asked for itself (Export on Save): written without a file dialog. */
-    data class SyncSvg(val markup: String) : BridgeMessage
-    class SyncPng(val bytes: ByteArray) : BridgeMessage
+    data class SyncSvg(val markup: String, val source: String? = null) : BridgeMessage
+    class SyncPng(val bytes: ByteArray, val source: String? = null) : BridgeMessage
     data class SyncFailure(val message: String) : BridgeMessage
 
     /** Exports for the clipboard: copied, never written to a file. */
@@ -50,8 +51,12 @@ sealed interface BridgeMessage {
             val kind = payload.substringBefore(':', "")
             val body = payload.substringAfter(':', "")
             return when (kind) {
-                "svg" -> if (body.trimStart().startsWith("<svg")) Svg(body) else Failure("The exported SVG was empty or malformed.")
-                "png" -> decodePng(body)
+                "svg" -> withSource(body) { file, source ->
+                    if (file.trimStart().startsWith("<svg")) Svg(file, source) else Failure("The exported SVG was empty or malformed.")
+                }
+                "png" -> withSource(body) { file, source ->
+                    decodePng(file).let { if (it is Png) Png(it.bytes, source) else it }
+                }
                 "error" -> Failure(body.ifBlank { "Export failed." })
                 "zoom" -> body.toIntOrNull()?.let { Zoom(it) }
                 "rendered" -> body.toIntOrNull()?.let { Rendered(it) }
@@ -59,11 +64,15 @@ sealed interface BridgeMessage {
                 "renderfailed" -> body.substringBefore(':', "").toIntOrNull()?.let { token ->
                     RenderFailed(token, body.substringAfter(':', "").ifBlank { "The diagram doesn't render." })
                 }
-                "syncsvg" -> if (body.trimStart().startsWith("<svg")) SyncSvg(body) else SyncFailure("The exported SVG was empty or malformed.")
-                "syncpng" -> when (val decoded = decodePng(body)) {
-                    is Png -> SyncPng(decoded.bytes)
-                    is Failure -> SyncFailure(decoded.message)
-                    else -> null
+                "syncsvg" -> withSource(body) { file, source ->
+                    if (file.trimStart().startsWith("<svg")) SyncSvg(file, source) else SyncFailure("The exported SVG was empty or malformed.")
+                }
+                "syncpng" -> withSource(body) { file, source ->
+                    when (val decoded = decodePng(file)) {
+                        is Png -> SyncPng(decoded.bytes, source)
+                        is Failure -> SyncFailure(decoded.message)
+                        else -> null
+                    }
                 }
                 "syncerror" -> SyncFailure(body.ifBlank { "Export failed." })
                 "copysvg" -> if (body.trimStart().startsWith("<svg")) CopySvg(body) else CopyFailure("The copied SVG was empty or malformed.")
@@ -76,6 +85,17 @@ sealed interface BridgeMessage {
                 "goto" -> parseGoTo(body)
                 else -> null
             }
+        }
+
+        private val SOURCE_LENGTH = Regex("""^@(\d{1,9})@""")
+
+        /** Splits `@<length>@<source><file>`. A length that doesn't fit leaves the body whole, which then isn't a file. */
+        private inline fun withSource(body: String, parse: (String, String?) -> BridgeMessage?): BridgeMessage? {
+            val head = SOURCE_LENGTH.find(body) ?: return parse(body, null)
+            val start = head.range.last + 1
+            val length = head.groupValues[1].toInt()
+            if (length > body.length - start) return parse(body, null)
+            return parse(body.substring(start + length), body.substring(start, start + length))
         }
 
         const val MAX_NAME_LENGTH = 256

@@ -44,7 +44,7 @@ import dev.gaphunter.mermaidcompanion.licensing.ProGate
 import dev.gaphunter.mermaidcompanion.review.ReviewPrompt
 import dev.gaphunter.mermaidcompanion.sync.AutoSyncSettings
 import dev.gaphunter.mermaidcompanion.sync.ExportFormat
-import dev.gaphunter.mermaidcompanion.sync.SvgNormalizer
+import dev.gaphunter.mermaidcompanion.sync.ExportStamp
 import dev.gaphunter.mermaidcompanion.sync.SyncCoordinator
 import dev.gaphunter.mermaidcompanion.sync.SyncStatus
 import dev.gaphunter.mermaidcompanion.sync.SyncWriter
@@ -299,14 +299,14 @@ class MermaidPreviewFileEditor(private val project: Project, private val file: V
             // The page says "shown" only when a new diagram is on screen, so a render that fails doesn't count.
             BridgeMessage.Shown -> ReviewPrompt.recordHit(project)
             is BridgeMessage.Zoom -> zoomLabel.text = "${message.percent}%"
-            is BridgeMessage.Svg -> save("svg", message.markup.toByteArray(Charsets.UTF_8))
-            is BridgeMessage.Png -> save("png", message.bytes)
+            is BridgeMessage.Svg -> save("svg", ExportStamp.svgFile(message.markup, message.source))
+            is BridgeMessage.Png -> save("png", ExportStamp.pngFile(message.bytes, message.source))
             is BridgeMessage.Failure -> notify(message.message, NotificationType.WARNING)
             is BridgeMessage.Rendered -> coordinator.onRendered(message.token)
             is BridgeMessage.RenderFailed -> coordinator.onRenderFailed(message.token, message.message)
             is BridgeMessage.RenderSuperseded -> coordinator.onRenderSuperseded(message.token)
-            is BridgeMessage.SyncSvg -> coordinator.onExport(ExportFormat.SVG, SvgNormalizer.normalize(message.markup).toByteArray(Charsets.UTF_8))
-            is BridgeMessage.SyncPng -> coordinator.onExport(ExportFormat.PNG, message.bytes)
+            is BridgeMessage.SyncSvg -> coordinator.onExport(ExportFormat.SVG, ExportStamp.svgFile(message.markup, message.source))
+            is BridgeMessage.SyncPng -> coordinator.onExport(ExportFormat.PNG, ExportStamp.pngFile(message.bytes, message.source))
             is BridgeMessage.SyncFailure -> coordinator.onExportFailed(message.message)
             is BridgeMessage.CopySvg -> copyText(message.markup, "SVG markup copied to the clipboard.")
             is BridgeMessage.CopyPng -> copyPng(message.bytes)
