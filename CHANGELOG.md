@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [2027.1.0]
+
 ### Changed
 
 - **Expect one diff in Git for each exported image.** The first time this
@@ -345,7 +347,8 @@
   unmatched/mismatched node-shape brackets, and `subgraph` blocks missing
   their `end`.
 
-[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.2...HEAD
+[Unreleased]: https://github.com/GapHunterLabs/mermaid-companion/compare/2027.1.0...HEAD
+[2027.1.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.2...2027.1.0
 [2026.5.2]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.1...2026.5.2
 [2026.5.1]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.5.0...2026.5.1
 [2026.5.0]: https://github.com/GapHunterLabs/mermaid-companion/compare/2026.4.0...2026.5.0
