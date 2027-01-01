@@ -22,6 +22,7 @@ What it covers:
 | Checker against mermaid.js | `MermaidCorpusTest`, see below. |
 | Licensing | `ProGateTest`, `LegacyFreeFeaturesBoundaryTest`: the exact cutoff days (November 2 and November 9, 2026), one day before and after, missing and corrupted first-run values, and a clock set in the future. |
 | Export on Save | `SyncCoordinatorTest`, `SyncWriterTest`, `SyncWriterNegativeTest`: a render failure exports nothing, unusual file names (spaces, accents, CJK, emoji, RTL), a read-only export (Windows), a folder where the export should be, empty content. |
+| Stale exports | `ExportStampTest`, `ExportCheckTest`, `StaleExportNoticeTest`, `ExportOnSaveTest`, `ExportOnSaveBrowserTest`: what changes the fingerprint and what doesn't, a diagram that imitates it, cut and damaged files, two sources of one export, a save with no Preview open, and a failed render. `ExportCheckScriptTest` runs the script for CI on the same files and compares its answers with the plugin's (it needs Python 3; `.github/ci/test_check_mermaid_exports.py` tests the script alone). |
 | Preview page | `PreviewScriptTest`, `PreviewScriptNegativeTest`: zoom, pan, fit and 100% with zero, negative, NaN, infinite and huge values; the mermaid.js configuration every render uses; the "maximum text size" stand-in diagram; PNG sizes the canvas cannot hold. |
 | Bridge | `BridgeMessageSyncTest`, `BridgeMessageNegativeTest`: malformed messages from the page never reach the file system. |
 

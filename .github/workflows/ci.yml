@@ -39,14 +39,17 @@ jobs:
       - name: Build plugin
         run: ./gradlew buildPlugin
 
-      # DiagramRendererTest and CompareWithRevisionDialogTest start a real off-screen browser (JCEF); this job
-      # leaves them out.
+      - name: Test the export check for CI
+        run: python3 .github/ci/test_check_mermaid_exports.py
+
+      # DiagramRendererTest, CompareWithRevisionDialogTest and ExportOnSaveBrowserTest start a real off-screen
+      # browser (JCEF); this job leaves them out.
       - name: Run tests
         run: ./gradlew test --init-script .github/ci/skip-jcef-tests.init.gradle.kts
 
       - name: Test summary
         if: ${{ always() }}
-        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest --must-not-run CompareWithRevisionDialogTest
+        run: python3 .github/ci/test_summary.py --must-not-run DiagramRendererTest --must-not-run CompareWithRevisionDialogTest --must-not-run ExportOnSaveBrowserTest
 
       - name: Upload test reports
         if: ${{ failure() }}
